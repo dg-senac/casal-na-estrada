@@ -129,7 +129,9 @@ import { url } from '../../lib/url';
     </figure>
 
     {
-      video && (
+      data.videoArquivo ? (
+        <section class="wrap video-post"><video controls playsinline preload="metadata" src={url(data.videoArquivo)} aria-label={`Vídeo: ${data.titulo}`} style="width:100%;max-height:80vh"><p>Seu navegador não reproduziu o vídeo. <a href={url(data.videoArquivo)}>Abrir arquivo MP4</a></p></video></section>
+      ) : video && (
         <section class="wrap video-post">
           <div class="video-post__quadro">
             <iframe

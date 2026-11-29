@@ -29,6 +29,8 @@ jobs:
         run: npm run test:calendario
       - name: Testar revisão editorial e percursos
         run: npm run test:editorial
+      - name: Testar upload e proteção de MP4
+        run: npm run test:video
       - name: Testar emergência e recuperação (dados fictícios)
         run: npm run test:emergencia
       - name: Conferir imagens e destaque do casal

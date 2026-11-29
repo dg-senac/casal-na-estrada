@@ -14,9 +14,9 @@ export function caminhoAssinadoDaUrl(valor){
 export async function lerImagemLimitada(r){
  if(r.status!==200||!r.body)throw Error('Imagem não recebida');
  const tipo=(r.headers.get('Content-Type')||'').split(';')[0].toLowerCase().trim();
- if(!['image/jpeg','image/webp','image/png'].includes(tipo)){await r.body.cancel();throw Error('Formato não permitido');}
+ if(!['image/jpeg','image/webp','image/png','video/mp4'].includes(tipo)){await r.body.cancel();throw Error('Formato não permitido');}
  const reader=r.body.getReader(),partes=[];let total=0;
- try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>10*1024*1024)throw Error('Limite excedido');partes.push(value);}}
+ try{while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>(tipo==='video/mp4'?20:10)*1024*1024)throw Error('Limite excedido');partes.push(value);}}
  finally{try{await reader.cancel();}catch{}reader.releaseLock();}
  const bytes=new Uint8Array(total);let pos=0;for(const p of partes){bytes.set(p,pos);pos+=p.length;}return {bytes,tipo};
 }

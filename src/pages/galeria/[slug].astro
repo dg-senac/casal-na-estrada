@@ -66,7 +66,7 @@ import { url } from '../../lib/url';
           <p class="eyebrow">Vídeos</p>
           <div class="videos__grid">
             {data.videos.map((v) => {
-              const id = youtubeId(v.youtube);
+              const id = v.arquivo ? null : youtubeId(v.youtube);
               return (
                 <figure class="video">
                   {id ? (
@@ -81,7 +81,7 @@ import { url } from '../../lib/url';
                     </div>
                   ) : (
                     <div class="video__frame video__frame--local">
-                      <video controls preload="metadata" src={v.arquivo ? url(v.arquivo) : undefined} playsinline />
+                      <video controls preload="metadata" src={v.arquivo ? url(v.arquivo) : undefined} playsinline aria-label={v.titulo}><p>Seu navegador não reproduziu o vídeo. {v.arquivo && <a href={url(v.arquivo)}>Abrir arquivo MP4</a>}</p></video>
                     </div>
                   )}
                   <figcaption>

@@ -43,6 +43,7 @@ export type Post = {
     rascunho: boolean;
     /** Link do YouTube, quando a publicação tem vídeo. */
     video?: string;
+    videoArquivo?: string;
   };
 };
 
@@ -170,6 +171,7 @@ export function carregarPosts(): Promise<Post[]> {
           destinos: lista(l.destinos_mapa),
           rascunho: l.publicado === false,
           video: texto(l.video_youtube),
+          videoArquivo: texto(l.video_arquivo),
         },
       };
     });

@@ -1,5 +1,5 @@
 export const BUCKET_RASCUNHOS = 'midia-rascunhos';
-const CAMINHO = /^v1\/[a-f0-9-]{36}\.(webp|jpg)$/;
+const CAMINHO = /^v1\/[a-f0-9-]{36}\.(webp|jpg|mp4)$/;
 export function urlFotoPrivada(base, caminho) {
   if (!CAMINHO.test(caminho)) throw new Error('Caminho de foto inválido.');
   return `${base.replace(/\/$/, '')}/functions/v1/foto-publicada/${caminho}`;
@@ -37,7 +37,7 @@ export function criarPreviaPrivada({ client, base, documento = document }) {
   const blobs = new Map(), pendentes = new Set();
   const atualizar = async () => {
     if (!ativa) return;
-    for (const img of documento.querySelectorAll('img[src]')) {
+    for (const img of documento.querySelectorAll('img[src],video[src]')) {
       const original = img.getAttribute('src');
       const referencia = referenciaFotoAdmin(base, original);
       const caminho = referencia ? referencia.bucket+'/'+referencia.caminho : null;
@@ -52,7 +52,7 @@ export function criarPreviaPrivada({ client, base, documento = document }) {
         const url = URL.createObjectURL(data);
         blobs.set(caminho, url);
         // Pode haver mais de uma prévia da mesma foto.
-        for (const alvo of documento.querySelectorAll('img[src]')) {
+        for (const alvo of documento.querySelectorAll('img[src],video[src]')) {
           if (alvo.getAttribute('src') === original) alvo.src = url;
         }
       } catch { /* Falha fechada: nunca copiar a foto para um bucket público. */ }
@@ -65,6 +65,7 @@ export function criarPreviaPrivada({ client, base, documento = document }) {
     ativar() { ativa = true; atualizar(); },
     limpar() {
       ativa = false; geracao++;
+      for (const video of documento.querySelectorAll('video[src]')) { if (video.getAttribute('src')?.startsWith('blob:')) { video.pause?.(); video.removeAttribute('src'); } }
       for (const url of blobs.values()) URL.revokeObjectURL(url);
       blobs.clear(); pendentes.clear();
     },
