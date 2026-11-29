@@ -1,4 +1,5 @@
 ---
+import Compartilhar from '../../components/Compartilhar.astro';
 import Base from '../../layouts/Base.astro';
 import { carregarTrofeus, type Trofeu } from '../../lib/dados';
 import { markdown } from '../../lib/markdown';
@@ -148,6 +149,7 @@ const extras = data.fotos.filter((f) => f.src !== foto);
       </div>
     </nav>
   </article>
+<div class="wrap"><Compartilhar titulo={data.evento} /></div>
 </Base>
 
 <style>

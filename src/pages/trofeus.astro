@@ -10,6 +10,9 @@ const trofeus = (await carregarTrofeus()).filter((t) => !t.data.rascunho);
 const lego = trofeus.find((t) => t.id === 'sem-ano-lego-bmw');
 const grupos = porCategoria(trofeus.filter((t) => t !== lego));
 
+const anos = [...new Set(trofeus.map(t => t.data.ano ?? t.data.data?.getFullYear()).filter((a): a is number => a !== undefined))].sort((a,b) => b-a);
+const cidades = [...new Set(trofeus.map(t => t.data.cidade).filter((c): c is string => Boolean(c)))].sort((a,b) => a.localeCompare(b,'pt-BR'));
+const tipos = [{id:'trofeu',nome:'Troféu'},{id:'placa',nome:'Placa'},{id:'lembranca',nome:'Lembrança'},{id:'construcao',nome:'Construção'}];
 const ultima = ordenar(trofeus)[0];
 ---
 
@@ -40,7 +43,18 @@ const ultima = ordenar(trofeus)[0];
   </header>
 
   <TrofeuDoCasal />
-  {lego && <PainelLego peca={lego} />}
+  <div class="wrap">
+    <form id="filtros-trofeus" hidden>
+      <fieldset><legend>Encontrar peças na prateleira</legend><div class="filtros-campos">
+        <label>Ano <select name="ano"><option value="">Todos os anos</option>{anos.map(a => <option value={a}>{a}</option>)}<option value="sem-ano">Sem ano registrado</option></select></label>
+        <label>Cidade <select name="cidade"><option value="">Todas as cidades</option>{cidades.map(c => <option value={c}>{c}</option>)}<option value="sem-cidade">Sem cidade registrada</option></select></label>
+        <label>Tipo de peça <select name="tipo"><option value="">Todos os tipos</option>{tipos.map(t => <option value={t.id}>{t.nome}</option>)}</select></label>
+        <button class="btn" type="reset">Limpar filtros</button>
+      </div></fieldset><p id="resultado-trofeus" role="status" aria-live="polite" aria-atomic="true"></p>
+    </form>
+    <noscript><p>Todos os itens estão disponíveis abaixo. Ative o JavaScript para combinar os filtros.</p></noscript>
+  </div>
+  {lego && <div data-peca-filtro data-ano={String(lego.data.ano ?? lego.data.data?.getFullYear() ?? 'sem-ano')} data-cidade={lego.data.cidade ?? 'sem-cidade'} data-tipo={lego.data.tipo}><PainelLego peca={lego} /></div>}
 
   {
     grupos.length > 0 && (
@@ -66,7 +80,7 @@ const ultima = ordenar(trofeus)[0];
     <div class="wrap">
       {
         grupos.map((grupo) => (
-          <div class="grupo" id={`cat-${grupo.id}`}>
+          <div class="grupo" data-grupo-filtro id={`cat-${grupo.id}`}>
             <header class="grupo__head">
               <h2 class="grupo__titulo">{grupo.titulo}</h2>
               <span class="grupo__qtd">
@@ -78,7 +92,7 @@ const ultima = ordenar(trofeus)[0];
 
             <div class="grade">
               {grupo.pecas.map((t, i) => (
-                <article class="peca rebite" data-reveal style={`--reveal-delay:${(i % 3) * 70}ms`}>
+                <article class="peca rebite" data-peca-filtro data-ano={String(t.data.ano ?? t.data.data?.getFullYear() ?? 'sem-ano')} data-cidade={t.data.cidade ?? 'sem-cidade'} data-tipo={t.data.tipo} data-reveal style={`--reveal-delay:${(i % 3) * 70}ms`}>
                   <a class="peca__link" href={url(`/trofeus/${t.id}`)}>
                     <div class="peca__foto" data-foco={t.data.fotoFoco}>
                       {capa(t) ? (
@@ -139,7 +153,17 @@ const ultima = ordenar(trofeus)[0];
   </section>
 </Base>
 
+<script>
+  import { iniciarFiltrosTrofeus } from '../lib/filtros-trofeus';
+  iniciarFiltrosTrofeus();
+</script>
 <style>
+  [hidden] { display: none !important; }
+  .filtros-campos { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
+  fieldset { border: 1px solid var(--line); padding: 1.2rem; }
+  .filtros-campos label { display: grid; gap: .5rem; flex: 1 1 180px; }
+  select { font: inherit; color: var(--ink); background: var(--paper); padding: .7rem; width: 100%; border: 1px solid var(--line); }
+
   .contagem {
     display: flex;
     flex-wrap: wrap;

@@ -1,3 +1,4 @@
+import { abrirRevisaoEditorial } from '../lib/revisao-editorial.js';
 import { criarPublicacaoCloudflare } from '../lib/publicacao-cloudflare.js';
 import { instalarEmergenciaAdmin } from '../lib/emergencia-admin.js';
 import { BUCKET_RASCUNHOS, urlFotoPrivada, criarPreviaPrivada } from '../lib/midia-privada.js';
@@ -420,6 +421,7 @@ let usuario = null;
 let mfaAtivo = false;
 let abrirSeguranca = () => {};
 let secaoAtual = 'diario';
+let consultaListaAtual = 0;
 let editando = null; // registro em edição (ou null para novo)
 
 // ---------------------------------------------------------------- entrada
@@ -494,6 +496,7 @@ function telaPainel() {
         <span class="pn-quem">${esc(usuario?.email ?? '')}</span>
         <span class="pn-ultima" id="pn-ultima"></span>
         <button id="pn-publicar" type="button" title="Manda o site para o ar agora">Publicar agora</button>
+        <button id="pn-revisao" type="button">Revisão editorial</button>
         <button id="pn-backup" type="button" title="Baixa um arquivo com todo o conteúdo">Backup</button>
         <a href="${BASE}">Ver o site</a>
         <button id="pn-seguranca" type="button">${mfaAtivo ? '2FA ativo' : 'Ativar 2FA'}</button>
@@ -531,6 +534,23 @@ function telaPainel() {
     await supabase.auth.signOut();
   });
 
+  document.getElementById('pn-revisao').addEventListener('click', () => {
+    if (document.getElementById('pn-form') && !window.confirm('Abrir a revisão pode descartar alterações não salvas. Continuar?')) return;
+    consultaListaAtual++;
+    const conta = usuario?.id;
+    const destino = area();
+    abrirRevisaoEditorial({area: destino, supabase,
+      vigente: () => Boolean(conta && usuario?.id === conta && area() === destino),
+      editar: (secao, registro) => {
+        if (!registro) return;
+        secaoAtual = secao;
+        editando = registro;
+        document.querySelectorAll('.pn-aba').forEach(b => b.setAttribute('aria-current', String(b.dataset.aba === secaoAtual)));
+        formulario(registro);
+      },
+    });
+  });
+
   document.getElementById('pn-backup').addEventListener('click', (ev) => {
     const botao = ev.currentTarget;
     botao.disabled = true;
@@ -561,6 +581,7 @@ function carregando(texto = 'Carregando…') {
 // ---------------------------------------------------------------- listagem
 
 async function lista() {
+  const rodadaLista = ++consultaListaAtual;
   const cfgSecao = SECOES[secaoAtual];
   const contaConsulta = usuario?.id;
   carregando();
@@ -571,7 +592,7 @@ async function lista() {
     .order(cfgSecao.ordem.coluna, { ascending: cfgSecao.ordem.asc });
 
   const { data, error } = await consulta;
-  if (!usuario || usuario.id !== contaConsulta || !area()) return;
+  if (rodadaLista !== consultaListaAtual || !usuario || usuario.id !== contaConsulta || !area()) return;
   if (error) {
     area().innerHTML = `<p class="pn-aviso">Não consegui carregar a lista: ${esc(
       error.message

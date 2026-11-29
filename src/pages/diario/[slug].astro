@@ -6,6 +6,7 @@ import FichaRota from '../../components/FichaRota.astro';
 import PostCard from '../../components/PostCard.astro';
 import { site } from '../../data/site';
 import { carregarPosts, postsNoAr, type Post } from '../../lib/dados';
+import { historiasRelacionadas } from '../../lib/descoberta';
 import { markdown } from '../../lib/markdown';
 
 interface Props {
@@ -32,15 +33,7 @@ const proximo = todos[indice + 1] ?? null;
 // Número da edição: a mais antiga é a nº 1.
 const edicao = todos.length - indice;
 
-// "Leia também": primeiro do mesmo lugar, depois do mesmo tipo, depois recentes.
-const vetados = new Set([post.id, anterior?.id, proximo?.id]);
-const leiaTambem = [
-  ...todos.filter((p) => !vetados.has(p.id) && p.data.local === post.data.local),
-  ...todos.filter((p) => !vetados.has(p.id) && p.data.tipo === post.data.tipo),
-  ...todos.filter((p) => !vetados.has(p.id)),
-]
-  .filter((p, i, lista) => lista.findIndex((q) => q.id === p.id) === i)
-  .slice(0, 2);
+const leiaTambem = historiasRelacionadas(post, todos);
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://casalnaestrada.com.br');
 const compartilhar = `https://wa.me/?text=${encodeURIComponent(`${data.titulo} — ${site.nome}\n${canonical.href}`)}`;
@@ -195,6 +188,7 @@ import { url } from '../../lib/url';
       </aside>
     </div>
 
+    {['relato', 'crônica'].includes(data.tipo) && <p class="wrap"><a class="btn" href={url(`/viagens/${post.id}`)}>Ver a viagem completa →</a></p>}
     <section class="compartilhar wrap">
       <p class="eyebrow">Manda para quem roda com você</p>
       <div class="compartilhar__acoes">
@@ -234,7 +228,7 @@ import { url } from '../../lib/url';
       leiaTambem.length > 0 && (
         <section class="proximo">
           <div class="wrap">
-            <p class="eyebrow">Leia também</p>
+            <h2 class="eyebrow">Histórias relacionadas</h2>
             {leiaTambem.map((p) => (
               <PostCard post={p} variante="row" />
             ))}

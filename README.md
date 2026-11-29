@@ -136,3 +136,86 @@ A manutenção não deve estar ativa na compilação. Mudança de nome não conc
 Nas páginas públicas, o botão no rodapé abre um diálogo nativo com tamanho de texto (100–150%), alto contraste, redução de movimentos e restauração. O visual padrão, a Bodoni e as cores das fotos são preservados. Preferências são validadas e salvas apenas no `localStorage` deste navegador; sem serviços externos, cookies adicionais ou cadastro. Armazenamento bloqueado não impede o ajuste na página atual.
 
 O diálogo aceita Escape e retorna o foco ao botão. A redução de movimento respeita também o sistema operacional e impede a reprodução automática do carrossel; os controles manuais continuam disponíveis. O mapa mantém sua alternativa em lista. Testes: `node tests/acessibilidade.mjs`. Os recursos não substituem auditoria WCAG nem validam conformidade completa; testar também teclado, zoom de 200–400% e leitor de tela em navegadores reais.
+
+### Descoberta de conteúdo e caderno de viagens
+
+- Diário: WhatsApp e cópia do link; histórias relacionadas priorizam cidade/UF,
+  marcadores compartilhados e tipo, com recentes como desempate. Não repete a
+  própria publicação e funciona mesmo com somente duas histórias.
+- Álbuns e peças: botão de WhatsApp, sem SDK ou rastreador de terceiros. A agenda
+  mantém seu compartilhamento individual já existente. `SITE_URL` deve ser o
+  endereço público real; `SITE_BASE` continua sendo respeitado.
+- Sala de troféus: filtros combináveis por ano, cidade e tipo, incluindo LEGO e
+  registros sem ano/cidade; limpar restaura tudo. Sem JavaScript todas as peças
+  continuam acessíveis. Contagem anunciada para leitores de tela.
+- `/viagens`: relatos e crônicas publicados (não avisos/notícias), respeitando o
+  agendamento do diário. Cada página reúne história, ficha de rota, lugares e
+  recordações vinculadas. O álbum completo mantém suas fotos e vídeos.
+- As associações entre viagem, álbum e troféu são **editoriais**, em
+  `src/data/viagens.ts`, por slugs existentes. Não são inferidas por cidade/data:
+  duas visitas ao mesmo lugar não significam a mesma viagem. A lista começa vazia
+  para não inventar associações do acervo; até serem confirmadas, a página mostra
+  uma mensagem clara e links para galeria e sala de troféus. Não exige migração,
+  não modifica registros do banco e ignora vínculos para itens não publicados.
+
+Validação: `npm run test:descoberta`, `npx astro check` e build com
+`DADOS_FIXTURE=scripts/dados-exemplo.json npm run build` (fixture somente local,
+**nunca publicar esse build**).
+
+### Salvar encontros no calendário
+
+A agenda oferece um download estático `.ics` por encontro não cancelado, em
+`/encontros/{id}.ics`, sem JavaScript, login ou serviço externo. O visitante
+confirma a importação no aplicativo de calendário. Google Agenda também permite
+importar o arquivo pelo computador; a abertura direta depende do aplicativo.
+
+- Sem hora cadastrada: evento de dia inteiro, incluindo o último dia informado
+  (`DTEND` exclusivo conforme RFC 5545).
+- Com hora: início convertido de Recife/UTC−03 para UTC. Não inventamos duração:
+  sem hora de término cadastrada, o período de vários dias vai na descrição.
+- Identificador estável por encontro; estado confirmado, provisório ou cancelado
+  no arquivo. Cancelados não têm botão na agenda. Arquivos não entram no sitemap.
+- É uma cópia, não uma assinatura: alterações exigem conferir a agenda e atualizar
+  o calendário pessoal; lembretes seguem as configurações do próprio aplicativo.
+- Validação: `npm run test:calendario`; após o build de fixture local,
+  `node tests/calendario-html.mjs`. Casos de UTF-8, limites de linha, injeção,
+  virada de ano, horário, vários dias e cancelamento cobertos pelos testes.
+
+### Revisão editorial (somente administradores)
+
+Depois de autenticar e confirmar o segundo fator, o botão **Revisão editorial**
+no topo de `/admin` consulta o acervo com a sessão/RLS existente, inclusive os
+rascunhos. A consulta é paginada e interrompe a exibição se a tela/sessão mudar.
+O relatório aponta campos ausentes, fotos sem descrição, datas inválidas, slug
+repetido, links malformados, referências Markdown internas sem registro e
+fontes de encontros futuros sem conferência nos últimos 90 dias. Eventos
+encerrados são informação histórica, não erro a apagar.
+
+O relatório filtra por seção e abre o registro no editor normal. **Não altera,
+remove ou publica nada automaticamente.** Links externos não são acessados:
+um endereço com formato válido não é garantia de que o destino está no ar.
+
+### Percursos revisados
+
+`/percursos` e o bloco correspondente em `/viagens/{slug}` usam
+`src/data/percursos.json`. A lista inicia vazia: não existe arquivo GPS ou traçado
+revisado fornecido pelo casal para cadastrar com segurança. O mapa de cidades
+visitadas continua independente e não é convertido em trajetos presumidos.
+
+Cada registro precisa de:
+- `id` (slug único), `titulo`, `descricao`, `revisadoEm` (`AAAA-MM-DD`);
+- `privacidadeRevisada: true`, somente após remover pontos privados/início em casa;
+- `trechos`: lista de linhas, cada uma com pelo menos dois pares numéricos
+  `[latitude, longitude]`; segmentos descontínuos permanecem separados;
+- `paradas`: lista de `{ nome, coordenadas: [latitude, longitude] }`;
+- `post` opcional: slug de uma crônica/relato publicado para a página da viagem.
+
+O build rejeita dados inválidos, coordenadas fora dos limites, IDs repetidos ou
+revisão ausente. Se vinculado a uma publicação fora do ar, o percurso não entra
+na página pública. O mapa usa Leaflet/OpenStreetMap, com seleção por viagem,
+paradas, descrições acessíveis e fallback textual. É registro histórico, não
+roteador ou navegação em tempo real. Não há cobrança de API nova nem alterações
+nas tabelas do banco. Cadastros/revisões ocorrem nesse arquivo versionado; não há
+editor de percursos ou importador GPX no admin nesta etapa.
+
+Testes adicionais: `npm run test:editorial`.

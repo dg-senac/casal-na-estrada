@@ -1,0 +1,10 @@
+---
+interface Props { titulo: string }
+const { titulo } = Astro.props;
+const endereco = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
+const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${titulo} — Casal na Estrada\n${endereco}`)}`;
+---
+<div class="acoes-compartilhar">
+  <a class="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>
+</div>
+<style>.acoes-compartilhar { margin-block: 1.5rem; } .acoes-compartilhar a { white-space: normal; }</style>

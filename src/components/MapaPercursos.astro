@@ -1,0 +1,52 @@
+---
+import type { Percurso } from '../lib/percursos';
+import { url } from '../lib/url';
+interface Props { percursos: Percurso[] }
+const { percursos } = Astro.props as Props;
+---
+<section aria-label="Percursos revisados" class="percursos">
+  {percursos.length === 0 ? <p>Ainda não há trajetos revisados publicados. O mapa de cidades visitadas continua disponível, sem linhas que presumam o caminho percorrido.</p> : <>
+    <div data-mapa-percursos data-percursos={JSON.stringify(percursos)} aria-label="Mapa dos trajetos registrados"></div>
+    <p class="nota" data-percursos-status role="status">Selecione uma viagem abaixo para destacar seu percurso.</p>
+    <div class="lista-percursos">{percursos.map(p => <article id={`percurso-${p.id}`}>
+      <h3>{p.titulo}</h3><p>{p.descricao}</p>
+      <p>Revisado em {p.revisadoEm.split('-').reverse().join('/')} · {p.trechos.length} {p.trechos.length === 1 ? 'trecho registrado' : 'trechos registrados'}</p>
+      <button class="btn" type="button" data-destacar-percurso={p.id} hidden>Destacar no mapa</button>
+      {p.paradas.length > 0 && <><h4>Paradas registradas</h4><ol>{p.paradas.map(s=><li>{s.nome} · {s.coordenadas[0]}, {s.coordenadas[1]}</li>)}</ol></>}
+      {p.post && <a class="link-arrow" href={url(`/viagens/${p.post}`)}>Ver a viagem →</a>}
+    </article>)}</div>
+    <noscript><p>Ative o JavaScript para explorar o mapa. As descrições e paradas continuam disponíveis nesta lista.</p></noscript>
+  </>}
+  <p class="nota">Registro histórico, não orientação de navegação ou garantia das condições da estrada. Confira acessos, clima e condições atuais antes de sair. Não publicamos endereços de casa ou pontos privados.</p>
+</section>
+<script>
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+  import type { Percurso } from '../lib/percursos';
+  document.querySelectorAll<HTMLElement>('[data-mapa-percursos]').forEach(caixa => {
+    const raiz=caixa.closest('section')!;
+    const status=raiz.querySelector<HTMLElement>('[data-percursos-status]');
+    try {
+      const percursos: Percurso[]=JSON.parse(caixa.dataset.percursos ?? '[]');
+      const mapa=L.map(caixa,{scrollWheelZoom:false});
+      const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(mapa);
+      tiles.on('tileerror',()=>{if(status)status.textContent='Parte do mapa-base não carregou. Os percursos e a lista de paradas continuam disponíveis.';});
+      const limites=L.latLngBounds([]);
+      const linhas=new Map<string,L.Polyline>();
+      for(const p of percursos){
+        const linha=L.polyline(p.trechos,{color:'#a13b1d',weight:4}).addTo(mapa);
+        limites.extend(linha.getBounds());linhas.set(p.id,linha);
+        const label=document.createElement('span');label.textContent=p.titulo;linha.bindTooltip(label);
+        for(const s of p.paradas){const label=document.createElement('span');label.textContent=s.nome;L.circleMarker(s.coordenadas,{radius:6,color:'#184c54'}).addTo(mapa).bindPopup(label);}
+      }
+      if(limites.isValid())mapa.fitBounds(limites,{padding:[24,24],maxZoom:12});
+      raiz.querySelectorAll<HTMLButtonElement>('[data-destacar-percurso]').forEach(b=>{b.hidden=false;b.addEventListener('click',()=>{
+        const id=b.dataset.destacarPercurso!;const linha=linhas.get(id);if(!linha)return;
+        linhas.forEach((l,chave)=>l.setStyle({weight:chave===id?6:3,opacity:chave===id?1:.35}));
+        mapa.fitBounds(linha.getBounds(),{padding:[24,24],maxZoom:14,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.hasAttribute('data-reduzir-movimento')});
+        if(status)status.textContent=`Percurso em destaque: ${percursos.find(p=>p.id===id)?.titulo}.`;
+      });});
+    } catch {if(status)status.textContent='Não foi possível abrir o mapa. Consulte as descrições e paradas abaixo.';}
+  });
+</script>
+<style>[data-mapa-percursos]{height:clamp(300px,55vh,600px);width:100%;z-index:0;background:var(--paper-2)}.lista-percursos{display:grid;gap:1.5rem;margin-top:1.5rem}.lista-percursos article{padding-block:1.5rem;border-bottom:1px solid var(--line)}h3{font:400 1.8rem var(--serif)}.nota{font-size:.9rem;max-width:80ch;margin-block:1rem}[hidden]{display:none!important}</style>

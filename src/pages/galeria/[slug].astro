@@ -1,4 +1,5 @@
 ---
+import Compartilhar from '../../components/Compartilhar.astro';
 import Base from '../../layouts/Base.astro';
 import { carregarAlbuns, type Album } from '../../lib/dados';
 
@@ -143,6 +144,7 @@ import { url } from '../../lib/url';
     </figure>
     <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Próxima foto">→</button>
   </div>
+<div class="wrap"><Compartilhar titulo={data.titulo} /></div>
 </Base>
 
 <style>

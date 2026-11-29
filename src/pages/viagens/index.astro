@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import { carregarPosts, postsNoAr } from '../../lib/dados';
+import { url } from '../../lib/url';
+const posts = postsNoAr(await carregarPosts()).filter(p => ['relato', 'crônica'].includes(p.data.tipo));
+---
+<Base title="Nossas viagens" description="O caderno de viagens do Casal na Estrada: histórias, percursos e recordações em um só lugar.">
+  <header class="page-head wrap"><p class="eyebrow">Um passeio, muitas histórias</p><h1 class="display">Nossas viagens</h1><p>Relatos de estrada, com as informações e recordações que já registramos de cada passeio.</p></header>
+  <section class="wrap section" aria-label="Viagens registradas">
+    {posts.length === 0 && <p>Novas viagens aparecerão aqui quando as histórias forem publicadas.</p>}
+    <div class="viagens">{posts.map(p => <article>
+      <a href={url(`/viagens/${p.id}`)}><img src={url(p.data.capaMini ?? p.data.capa)} alt={p.data.capaAlt} loading="lazy" width="900" height="600" /><h2>{p.data.titulo}</h2></a>
+      <p>{p.data.local}{p.data.uf ? ` — ${p.data.uf}` : ''} · {p.data.data.toLocaleDateString('pt-BR')}</p><p>{p.data.resumo}</p>
+      <a class="link-arrow" href={url(`/viagens/${p.id}`)}>Explorar a viagem →</a>
+    </article>)}</div>
+  </section>
+</Base>
+<style>.viagens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2rem}.viagens img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}.viagens h2{font-family:var(--serif);font-size:1.8rem;margin-block:1rem}.viagens article{border-bottom:1px solid var(--line);padding-bottom:2rem}</style>
