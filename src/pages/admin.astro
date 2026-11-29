@@ -58,6 +58,8 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 </html>
 
 <style is:global>
+  [data-upload-video] video { display:block; width:min(100%,480px); max-height:300px; margin-block:1rem; }
+  [data-upload-video] video[hidden] { display:none; }
   .pn-revisao-item { padding: 1rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
   .pn-topo__direita { flex-wrap: wrap; }
   .pn-inatividade { position:fixed; inset:0; z-index:2000; display:grid; place-items:center; padding:1rem; background:rgba(12,10,8,.8); }

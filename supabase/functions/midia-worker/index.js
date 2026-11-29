@@ -37,7 +37,7 @@ Deno.serve(async request=>{
  let partes;try{partes=path.slice('/midia-worker/'.length).split('/').map(p=>decodeURIComponent(p));}catch{return negar(404);}
  if(partes.some(p=>!p||p==='.'||p==='..'||/[\/%\\?#\x00-\x1f\x7f]/.test(p)))return negar(404);
  const [bucket,...objeto]=partes,caminho=objeto.join('/');
- if(bucket==='midia-rascunhos'){if(!/^v1\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(webp|jpg)$/.test(caminho))return negar(404);}
+ if(bucket==='midia-rascunhos'){if(!/^v1\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(webp|jpg|mp4)$/.test(caminho))return negar(404);}
  else if(bucket!=='midia'||caminho.length>1024||!/^.+\.(webp|jpe?g|png)$/i.test(objeto.at(-1)||''))return negar(404);
  const segredo=Deno.env.get('MIDIA_WORKER_HMAC'),chave=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
  if(!segredo||enc.encode(segredo).length<32||!chave||Deno.env.get('SUPABASE_URL')?.replace(/\/$/,'')!==BASE)return negar(503);
@@ -58,9 +58,11 @@ Deno.serve(async request=>{
  if(!await publicada())return negar(404);
  imagem=await buscar(BASE+'/storage/v1/object/authenticated/'+partes.map(encodeURIComponent).join('/'),{method:'GET',headers});
  if(imagem.status!==200)return negar(404);
- const tipo=(imagem.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();if(!['image/jpeg','image/png','image/webp'].includes(tipo))return negar(404);
- const tamanho=imagem.headers.get('Content-Length');if(tamanho!==null&&(!/^\d+$/.test(tamanho)||Number(tamanho)>10485760))return negar(502);
- const bytes=await ler(imagem,10485760);if(!await publicada())return negar(404);
+ const tipo=(imagem.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();if(!['image/jpeg','image/png','image/webp','video/mp4'].includes(tipo))return negar(404);
+ if((tipo==='video/mp4') !== caminho.endsWith('.mp4'))return negar(404);
+ const limite=tipo==='video/mp4'?20971520:10485760;
+ const tamanho=imagem.headers.get('Content-Length');if(tamanho!==null&&(!/^\d+$/.test(tamanho)||Number(tamanho)>limite))return negar(502);
+ const bytes=await ler(imagem,limite);if(!await publicada())return negar(404);
  return new Response(request.method==='HEAD'?null:bytes,{headers:{'Content-Type':tipo,'Content-Length':String(bytes.length),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex','Content-Security-Policy':"default-src 'none'; sandbox",'Referrer-Policy':'no-referrer'}});
  }catch{return negar(503);}finally{try{await imagem?.body?.cancel();}catch{}clearTimeout(timer);}
 });

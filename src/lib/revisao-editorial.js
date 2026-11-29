@@ -26,7 +26,7 @@ export function revisarConteudo(dados, hoje = new Date()) {
         else if (slugs.has(r.slug)) adicionar(secao,r,'slug','Endereço repetido nesta seção.');
         slugs.add(r.slug);
       }
-      for (const campo of ['capa_url','foto_url','video_youtube','fonte_url']) {
+      for (const campo of ['capa_url','foto_url','video_youtube','video_arquivo','fonte_url']) {
         const valor = r[campo];
         if (!valor) continue;
         const v=String(valor).trim();

@@ -7,7 +7,7 @@ export function caminhoOrigemAssinada(caminho){
  try{p=partes.map(s=>decodeURIComponent(s));}catch{return false;}
  if(p.some(s=>!s||s==='.'||s==='..'||/[/%\\?#\x00-\x1f\x7f]/.test(s)))return false;
  const [bucket,...objeto]=p;
- if(bucket==='midia-rascunhos')return /^v1\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(webp|jpg)$/.test(objeto.join('/'));
+ if(bucket==='midia-rascunhos')return /^v1\/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.(webp|jpg|mp4)$/.test(objeto.join('/'));
  return bucket==='midia'&&objeto.length>0&&/^.+\.(webp|jpe?g|png)$/i.test(objeto.at(-1));
 }
 async function chaveHmac(segredo,usos){

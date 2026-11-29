@@ -219,3 +219,43 @@ nas tabelas do banco. Cadastros/revisões ocorrem nesse arquivo versionado; não
 editor de percursos ou importador GPX no admin nesta etapa.
 
 Testes adicionais: `npm run test:editorial`.
+
+### Vídeos MP4 enviados pelo painel
+
+Diário: campo **Vídeo MP4**; galeria: **Adicionar vídeo**, preencher título e
+selecionar o arquivo. Limite desta implementação: **20 MB por vídeo**, sem
+compressão/transcodificação automática. Recomenda-se MP4 com H.264/AAC para
+compatibilidade entre celulares. A extensão e a assinatura do contêiner são
+conferidas; isso não garante que todo codec contido em um MP4 seja reproduzível.
+O botão de salvar exige término do upload. Falhas mantêm a referência anterior.
+
+O arquivo é enviado ao bucket **privado** `midia-rascunhos`, com UUID novo e
+sem sobrescrita. O campo guarda referência estável sem tokens, não `blob:`.
+A prévia é carregada sob demanda via download autenticado; URLs blob são
+revogadas ao sair. Remover no formulário desvincula ao salvar, não apaga o objeto
+original. Galeria salva a lista de vídeos em uma transação, preservando a lista
+anterior em caso de erro. Uploads ainda não salvos podem deixar objetos órfãos
+privados; não há rotina automática destrutiva de limpeza.
+
+Player HTML5 com controles, sem autoplay. MP4 tem prioridade sobre YouTube;
+links legados permanecem compatíveis, não são removidos. O canal assinado e a
+checagem no banco liberam somente referências de registros publicados (e diário
+não futuro). O Worker continua verificando manutenção antes/depois da leitura,
+sem cache público; suporta intervalos HTTP `Range` para o player. Nesta etapa a
+origem é lida inteira por requisição, limitada a 20 MB, mesmo para intervalos:
+não é uma solução para vídeos longos ou streaming adaptativo.
+
+**Ativação em produção, nesta ordem:**
+1. Aplicar `supabase/migrations/202611300001_video_mp4_privado.sql` (aditiva,
+   testada localmente; não publica nem altera registros editoriais existentes).
+2. Atualizar a Edge `midia-worker` com o arquivo versionado, mantendo o HMAC e
+   `verify_jwt=false` do protocolo servidor-servidor existente. Nunca trocar
+   pelo endpoint de fotos anônimo ou liberar o bucket publicamente.
+3. Publicar código do site/Worker pelo fluxo normal com conteúdo real. Não usar
+   o build com fixture. A reescrita Cloudflare existente cobre as URLs `.mp4`.
+
+Nesta alteração esses passos remotos **não foram executados**; consulta de
+metadados do banco apenas confirmou que `albuns.id`/`album_id` são UUID e que
+`album_videos.arquivo` já existe. Testes: `npm run test:video` em Node >=22.23.4
+(upload, SQL/RLS, origem HMAC, Range e HTML gerado). Nenhum vídeo real é incluído
+no repositório ou enviado durante os testes.

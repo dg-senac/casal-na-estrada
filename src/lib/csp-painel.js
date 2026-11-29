@@ -12,6 +12,7 @@ export function cspPainel(endereco) {
     "font-src 'self'",
     "img-src 'self' https: blob: data:", // fotos e QR TOTP gerado localmente
     `connect-src 'self'${origem ? ` ${origem} ${origem.replace('https:', 'wss:')}` : ''}`,
+    "media-src 'self' blob:",
     "object-src 'none'",
     "frame-src 'none'",
     "base-uri 'self'",

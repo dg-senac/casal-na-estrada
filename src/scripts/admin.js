@@ -1,3 +1,4 @@
+import { montarUploadVideo } from '../lib/video-upload.js';
 import { abrirRevisaoEditorial } from '../lib/revisao-editorial.js';
 import { criarPublicacaoCloudflare } from '../lib/publicacao-cloudflare.js';
 import { instalarEmergenciaAdmin } from '../lib/emergencia-admin.js';
@@ -298,7 +299,8 @@ const SECOES = {
       { n: 'capa_url', r: 'Foto de capa', t: 'foto', req: true, mini: 'capa_mini', foco: 'capa_foco' },
       { n: 'capa_alt', r: 'Descrição da foto', t: 'texto', dica: 'Para quem não enxerga a imagem.' },
       { n: 'corpo', r: 'Texto da publicação', t: 'grande', dica: 'Aceita Markdown: **negrito**, ## subtítulo, - lista. Linha em branco separa parágrafos.' },
-      { n: 'video_youtube', r: 'Vídeo do YouTube', t: 'youtube', dica: 'Opcional. Cole o link do vídeo.' },
+      { n: 'video_arquivo', r: 'Vídeo MP4', t: 'video', dica: 'Selecione o arquivo .mp4 do aparelho. Até 20 MB; recomendado H.264/AAC. Não é enviado ao YouTube.' },
+      { n: 'video_youtube', r: 'Link antigo do YouTube (opcional)', t: 'youtube', dica: 'Compatibilidade com publicações antigas. O MP4 tem prioridade.' },
       { n: 'destaque', r: 'Destacar na home', t: 'sim' },
       { n: 'publicado', r: 'Publicado no site', t: 'sim', padrao: true },
     ],
@@ -330,7 +332,7 @@ const SECOES = {
     ],
     filhos: {
       fotos: { tabela: 'album_fotos', fk: 'album_id', campos: ['url', 'legenda', 'vertical'] },
-      videos: { tabela: 'album_videos', fk: 'album_id', campos: ['titulo', 'youtube', 'credito'] },
+      videos: { tabela: 'album_videos', fk: 'album_id', campos: ['titulo', 'youtube', 'arquivo', 'credito'] },
     },
     resumo: (r) => ({
       titulo: r.titulo,
@@ -849,6 +851,29 @@ async function excluir(id, nome) {
 
 // ---------------------------------------------------------------- formulário
 
+let uploadsVideo = 0;
+function controleVideo(valor = '', nome = '') {
+  return `<div data-upload-video>
+    <input type="hidden" ${nome ? `name="${esc(nome)}"` : ''} data-video-valor value="${esc(valor)}" />
+    <label>Selecionar vídeo MP4 (até 20 MB)<input type="file" accept="video/mp4,.mp4" data-video-input /></label>
+    <button class="pn-btn--texto" type="button" data-video-previa>Carregar prévia</button>
+    <video controls preload="none" playsinline hidden aria-label="Prévia do vídeo enviado"></video>
+    <button class="pn-btn--texto" type="button" data-video-remover>Remover vídeo</button>
+    <p role="status" data-video-status></p>
+  </div>`;
+}
+function prepararVideo(bloco) {
+  const conta = usuario?.id;
+  montarUploadVideo(bloco, {vigente: () => Boolean(conta && usuario?.id === conta), ocupado: delta => { uploadsVideo += delta; },
+    enviar: async arquivo => {
+      const caminho = `v1/${crypto.randomUUID()}.mp4`;
+      const {error} = await supabase.storage.from(BUCKET_RASCUNHOS).upload(caminho, arquivo, {contentType:'video/mp4',cacheControl:'0',upsert:false});
+      if(error)throw new Error(`Falha ao enviar vídeo: ${error.message}`);
+      return urlFotoPrivada(ENDERECO, caminho);
+    },
+  });
+}
+
 function campoHTML(campo, valor, registro = null) {
   const span = campo.col ? ` style="grid-column: span ${campo.col}"` : '';
   const obrigatorio = campo.req ? ' <em>*</em>' : '';
@@ -974,6 +999,8 @@ function campoHTML(campo, valor, registro = null) {
         <div class="pn-upload__barra" data-barra style="margin-top:0.6rem"><i></i></div>
         ${dica}
       </div>`;
+    case 'video':
+      return `<div class="pn-secao"><h3>${esc(campo.r)}</h3>${controleVideo(v, campo.n)}${dica}</div>`;
     case 'videos':
       return `<div class="pn-secao" data-videos="${campo.n}">
         <h3>${esc(campo.r)}</h3>
@@ -1138,6 +1165,7 @@ function progresso(barra, fracao) {
 }
 
 function prepararUploads() {
+  document.querySelectorAll('[data-upload-video]').forEach(prepararVideo);
   document.querySelectorAll('[data-upload]').forEach((bloco) => {
     const input = bloco.querySelector('[data-arquivo]');
     const oculto = bloco.querySelector('input[type="hidden"]');
@@ -1365,27 +1393,33 @@ function prepararFilhos(registro) {
   if (blocoVideos) {
     const listaVideos = blocoVideos.querySelector('[data-lista]');
 
-    const adicionarVideo = (titulo = '', youtube = '', credito = '') => {
+    const adicionarVideo = (titulo = '', youtube = '', credito = '', arquivo = '') => {
       const linha = document.createElement('div');
       linha.className = 'pn-video-item';
       linha.innerHTML = `
         <input type="text" data-v-titulo placeholder="Título do vídeo" value="${esc(titulo)}" />
-        <input type="text" data-v-youtube placeholder="Link do YouTube" value="${esc(youtube)}" />
+        ${controleVideo(arquivo)}
+        <input type="hidden" data-v-youtube value="${esc(youtube)}" />
         <button class="pn-btn--texto" type="button" data-tirar>remover</button>
         <input type="text" data-v-credito placeholder="Quem gravou (opcional)" value="${esc(credito)}" />
       `;
       linha.querySelector('[data-tirar]').addEventListener('click', () => linha.remove());
       listaVideos.appendChild(linha);
+      prepararVideo(linha.querySelector('[data-upload-video]'));
     };
 
     if (registro && cfgSecao.filhos?.videos) {
+      blocoVideos.dataset.carregando = 'true';
       supabase
         .from(cfgSecao.filhos.videos.tabela)
         .select('*')
         .eq(cfgSecao.filhos.videos.fk, registro.id)
         .order('ordem')
-        .then(({ data: linhas }) => {
-          (linhas ?? []).forEach((l) => adicionarVideo(l.titulo, l.youtube ?? '', l.credito ?? ''));
+        .then(({ data: linhas, error }) => {
+          blocoVideos.dataset.carregando = 'false';
+          if (error) { blocoVideos.dataset.erro = 'true'; avisar('Falha ao carregar vídeos. Reabra o álbum antes de salvar.', 'erro'); return; }
+          if (!blocoVideos.isConnected) return;
+          (linhas ?? []).forEach((l) => adicionarVideo(l.titulo, l.youtube ?? '', l.credito ?? '', l.arquivo ?? ''));
         });
     }
 
@@ -1398,6 +1432,12 @@ function prepararFilhos(registro) {
 async function salvar(form) {
   const cfgSecao = SECOES[secaoAtual];
   const botao = form.querySelector('button[type="submit"]');
+  if (uploadsVideo > 0) { avisar('Aguarde o envio dos vídeos terminar antes de salvar.', 'erro'); return; }
+  const blocoVideos = form.querySelector('[data-videos]');
+  if (blocoVideos?.dataset.carregando === 'true' || blocoVideos?.dataset.erro === 'true') { avisar('A lista de vídeos ainda não carregou. Aguarde ou reabra o álbum antes de salvar.', 'erro'); return; }
+  for (const linha of form.querySelectorAll('.pn-video-item')) {
+    if (!linha.querySelector('[data-v-titulo]').value.trim() || (!linha.querySelector('[data-video-valor]').value.trim() && !linha.querySelector('[data-v-youtube]').value.trim())) { avisar('Cada vídeo precisa de título e arquivo enviado. Remova as linhas vazias.', 'erro'); return; }
+  }
   const dados = {};
   const editorMapa = form.querySelector('#pn-destinos-mapa');
   if (editorMapa) {
@@ -1525,14 +1565,15 @@ async function salvar(form) {
           [def.fk]: id,
           titulo: linha.querySelector('[data-v-titulo]').value.trim(),
           youtube: linha.querySelector('[data-v-youtube]').value.trim() || null,
+          arquivo: linha.querySelector('[data-video-valor]').value.trim() || null,
           credito: linha.querySelector('[data-v-credito]').value.trim() || null,
           ordem: i + 1,
         }))
         .filter((l) => l.titulo);
-      await supabase.from(def.tabela).delete().eq(def.fk, id);
-      if (linhas.length) {
-        const { error } = await supabase.from(def.tabela).insert(linhas);
-        if (error) avisar(`Salvei o álbum, mas os vídeos falharam: ${error.message}`, 'erro');
+      const { error } = await supabase.rpc('salvar_videos_album', {alvo:id, videos:linhas});
+      if (error) {
+        avisar(`O álbum foi salvo, mas a lista de vídeos não mudou: ${error.message}. Corrija e tente salvar novamente.`, 'erro');
+        botao.disabled = false; botao.textContent = 'Salvar'; return;
       }
     }
   }
