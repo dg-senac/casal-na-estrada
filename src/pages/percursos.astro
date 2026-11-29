@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import MapaPercursos from '../components/MapaPercursos.astro';
+import registros from '../data/percursos.json';
+import { validarPercursos } from '../lib/percursos';
+import { carregarPosts, postsNoAr } from '../lib/dados';
+import { url } from '../lib/url';
+const publicados=new Set(postsNoAr(await carregarPosts()).filter(p=>['relato','crônica'].includes(p.data.tipo)).map(p=>p.id));
+const percursos=validarPercursos(registros).filter(p=>!p.post||publicados.has(p.post));
+---
+<Base title="Percursos revisados" description="Trajetos registrados e revisados pelo Casal na Estrada, com paradas e histórias de viagem.">
+  <header class="wrap page-head"><p class="eyebrow">O caminho que registramos</p><h1 class="display">Percursos revisados</h1><p>Traçados reais, conferidos antes da publicação. Cidades visitadas não são unidas automaticamente por uma linha.</p><a href={url('/lugares')}>Ver todas as cidades visitadas →</a></header>
+  <div class="wrap section"><MapaPercursos percursos={percursos} /></div>
+</Base>

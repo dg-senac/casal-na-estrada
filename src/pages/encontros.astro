@@ -180,6 +180,7 @@ const completo = (d: Date) =>
               </div>
 
               <div class="evento__acao">
+                {!e.data.cancelado && <a class="link-arrow" href={url(`/encontros/${encodeURIComponent(e.id)}.ics`)} download={`encontro-${e.id}.ics`} aria-label={`Salvar ${e.data.nome} no calendário`}>Salvar no calendário ↓</a>}
                 <a class="link-arrow" href={compartilharEncontro(e)} target="_blank" rel="noopener noreferrer" aria-label={`Compartilhar ${e.data.nome} no WhatsApp`}>Compartilhar no WhatsApp ↗</a>
                 {!e.data.cancelado && (
                   <a
@@ -200,6 +201,11 @@ const completo = (d: Date) =>
     </div>
   </section>
   ))}
+  <aside class="wrap aviso-calendario">
+    <h2>Leve o encontro no celular</h2>
+    <p>Use “Salvar no calendário” para baixar um arquivo .ics, compatível com calendários como Apple Calendar, Outlook e Google Agenda (por importação). Depois de baixar, abra o arquivo ou importe pelo seu calendário e confirme a inclusão.</p>
+    <p>Sem horário informado, o evento ocupa o dia inteiro. Quando há horário, usamos Recife (UTC−03); em encontros de vários dias, consulte o período na descrição. O arquivo não acompanha alterações automaticamente: confira a agenda e a fonte oficial antes de sair.</p>
+  </aside>
   <div class="wrap aviso-agenda" data-agenda-vazia hidden={todos.length > 0}>
     <p>A agenda nova está sendo montada. Assim que tivermos encontros cadastrados, eles aparecem aqui.</p>
   </div>
@@ -333,6 +339,9 @@ const completo = (d: Date) =>
   .filtro-estado p { margin-top: .75rem; color: var(--ink-soft); }
   [data-evento][hidden] { display: none; }
   [data-evento] { scroll-margin-top: 120px; }
+  .aviso-calendario { padding-block: 2rem; border-top: 1px solid var(--line); }
+  .aviso-calendario h2 { font-family: var(--serif); font-size: 1.7rem; }
+  .aviso-calendario p { max-width: 75ch; }
   .evento__acao { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
 
   .categorias { display: flex; flex-wrap: wrap; gap: 0.65rem; padding-block: 1.5rem; }

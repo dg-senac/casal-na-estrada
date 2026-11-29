@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import ts from 'typescript';
+const js=ts.transpileModule(readFileSync('src/lib/percursos.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const {validarPercursos}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const r={id:'teste',titulo:'Trajeto sintético de teste',descricao:'Não publicar.',revisadoEm:'2026-11-09',privacidadeRevisada:true,trechos:[[[-8.1,-34.9],[-8.2,-35]]],paradas:[{nome:'Parada de teste',coordenadas:[-8.1,-34.9]}]};
+const validos=validarPercursos([r]);assert.deepEqual(validos,[r]);validos[0].trechos[0][0][0]=0;assert.equal(r.trechos[0][0][0],-8.1);
+for(const alteracao of [{id:'../segredo'},{privacidadeRevisada:false},{revisadoEm:'2026-02-30'},{trechos:[[[91,0],[0,0]]]},{trechos:[[[0,0]]]},{paradas:[{nome:'Inválido',coordenadas:['1',2]}]},{post:'javascript:alert(1)'},{trechos:[]},{titulo:''}])assert.throws(()=>validarPercursos([{...r,...alteracao}]));
+assert.throws(()=>validarPercursos([r,r]));assert.throws(()=>validarPercursos(null));assert.deepEqual(validarPercursos([]),[]);
+assert.deepEqual(validarPercursos([{...r,trechos:[...r.trechos,[[0,0],[1,1]]]}])[0].trechos.length,2,'Trechos descontínuos não são unidos');
+console.log('Percursos: revisão explícita, privacidade, datas, limites geográficos, trechos separados, duplicação e cópia aprovados.');

@@ -26,7 +26,7 @@ export default defineConfig({
   base,
   output: 'static',
   // O painel não entra no sitemap: ele não aparece em busca nenhuma.
-  integrations: [sitemap({ filter: (pagina) => !pagina.includes('/admin') })],
+  integrations: [sitemap({ filter: (pagina) => !pagina.includes('/admin') && !new URL(pagina).pathname.endsWith('.ics') })],
   build: { inlineStylesheets: 'auto' },
   // Em produção o site é estático; estas opções só afetam o servidor de
   // desenvolvimento (para funcionar atrás de um proxy/preview).

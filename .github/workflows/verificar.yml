@@ -23,6 +23,12 @@ jobs:
         run: npm audit --audit-level=moderate
       - name: Testar segurança e regras editoriais
         run: npm run test:seguranca
+      - name: Testar compartilhamento, descoberta e filtros
+        run: npm run test:descoberta
+      - name: Testar exportação para calendário
+        run: npm run test:calendario
+      - name: Testar revisão editorial e percursos
+        run: npm run test:editorial
       - name: Testar emergência e recuperação (dados fictícios)
         run: npm run test:emergencia
       - name: Conferir imagens e destaque do casal
@@ -38,6 +44,8 @@ jobs:
         run: npm run test:cloudflare:local
       - name: Conferir páginas geradas
         run: |
+          node tests/calendario-html.mjs
+          node tests/descoberta-html.mjs
           node tests/cabecalhos-seguranca.mjs
           node tests/acessibilidade.mjs
           node tests/moto-equipamentos.mjs
