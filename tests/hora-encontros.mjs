@@ -20,3 +20,21 @@ assert.equal((await db.query('select hora_inicio from encontros')).rows[0].hora_
 for(const hora of ['00:00','18:30','23:59',null])await db.query('update encontros set hora_inicio=$1',[hora]);
 for(const hora of ['','24:00','1:00','12:60','18:30:00','18:30\n'])await assert.rejects(db.query('update encontros set hora_inicio=$1',[hora]));
 await db.close();console.log('Horário: UTC−03, início exato, fim do último dia, legado sem hora e SQL idempotente aprovados.');
+const fimExato=limitesEncontro(dia,undefined,'18:30','22:00');
+assert.equal(fimExato.fim,Date.parse('2026-11-21T22:00:00-03:00'));
+assert.equal(estadoEncontro(fimExato.inicio,fimExato.fim,fimExato.fim),'passado');
+assert.equal(limitesEncontro(dia,new Date(2026,10,22,12),'18:30','02:00').fim,Date.parse('2026-11-22T02:00:00-03:00'));
+assert.equal(limitesEncontro(dia,undefined,undefined,'16:00').fim,Date.parse('2026-11-21T16:00:00-03:00'));
+const dbFim=new PGlite();
+await dbFim.exec("create table encontros(id int,inicio date,fim date,hora_inicio text);insert into encontros values(1,'2026-11-21',null,'18:30');");
+// A função de publicação completa é testada com o esquema real em vinculos-viagem-banco.
+const sqlFim=readFileSync('supabase/migrations/202612010002_hora_fim_encontros.sql','utf8').split('CREATE OR REPLACE FUNCTION')[0];
+await dbFim.exec(sqlFim);await dbFim.exec(sqlFim);
+assert.equal((await dbFim.query('select hora_fim from encontros')).rows[0].hora_fim,null);
+await dbFim.exec("update encontros set hora_fim='22:00'");
+for(const hora of ['24:00','12:60','','18:30','02:00'])await assert.rejects(dbFim.query('update encontros set hora_fim=$1',[hora]));
+await dbFim.exec("update encontros set fim='2026-11-22',hora_fim='02:00'");
+assert.match(readFileSync('src/scripts/admin.js','utf8'),/n: 'hora_fim', r: 'Horário de término', t: 'hora'/);
+assert.match(readFileSync('src/pages/encontros.astro','utf8'),/e.data.horaInicio, e.data.horaFim/);
+await dbFim.close();
+console.log('Término: hora exata, meia-noite, múltiplos dias, opcional e validação SQL aprovados.');

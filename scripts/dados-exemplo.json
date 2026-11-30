@@ -11,13 +11,23 @@
       "resumo": "Saímos às seis da manhã para pegar a BR-232 vazia. Voltamos com a roupa de chuva suja e a cabeça leve.",
       "tipo": "crônica",
       "distancia": "186 km",
-      "tags": ["serra", "agreste"],
+      "tags": [
+        "serra",
+        "agreste"
+      ],
       "destaque": true,
       "publicado": true,
       "capa_url": "/media/trofeus/gravata-motofest-2026.jpg",
       "capa_alt": "Troféu em formato de guidão do Gravata Motofest",
       "corpo": "Saímos às seis da manhã, com aquele frio de Recife que só existe nas madrugadas de outubro.\n\nA **BR-232** estava vazia e a gente chegou em Gravatá antes do café esfriar. É sempre assim: a gente promete parar no meio do caminho e nunca para.",
-      "video_youtube": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+      "video_youtube": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "viagem_ativa": true,
+      "viagem_albuns": [
+        "1"
+      ],
+      "viagem_trofeus": [
+        "1"
+      ]
     },
     {
       "id": 2,
@@ -29,13 +39,18 @@
       "resumo": "Dois dias de camping, barraca molhada e uma lista nova de amigos.",
       "tipo": "relato",
       "distancia": null,
-      "tags": ["camping"],
+      "tags": [
+        "camping"
+      ],
       "destaque": false,
       "publicado": true,
       "capa_url": "/media/trofeus/camping-moto-casais-2026.jpg",
       "capa_alt": "Troféu do 2º Camping Moto Casais",
       "corpo": "Chegamos na sexta à noite, montamos a barraca no escuro e acordamos com o sol batendo na lona.",
-      "video_youtube": null
+      "video_youtube": null,
+      "viagem_ativa": true,
+      "viagem_albuns": [],
+      "viagem_trofeus": []
     }
   ],
   "albuns": [

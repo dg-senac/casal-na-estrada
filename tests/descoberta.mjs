@@ -11,11 +11,12 @@ const post = (id,extras={}) => ({id,body:'',data:{titulo:id,data:new Date('2026-
 const atual=post('a',{tags:['Serra']});const outros=[atual,post('b',{local:'Outra',tags:['serra']}),post('c'),post('d',{rascunho:true}),post('e',{local:'Recife',uf:'BA'})];
 assert.deepEqual(historiasRelacionadas(atual,outros).map(p=>p.id),['c','b','e']);
 assert.equal(outros.length,5);assert.equal(normalizar('  Gravatá  '),'gravata');
-const album={id:'album',data:{rascunho:false}}, privado={id:'privado',data:{rascunho:true}};
-const vinculos=[{post:'a',albuns:['album','privado','inexistente'],trofeus:['t']}];
-let viagens=montarViagens([atual,post('aviso',{tipo:'aviso'}),post('oculto',{rascunho:true})],[album,privado],[{id:'t',data:{rascunho:false}}],vinculos);
+const album={id:'album',registroId:'uuid-album',data:{rascunho:false}}, privado={id:'privado',registroId:'uuid-privado',data:{rascunho:true}};
+const escolhido=post('a',{viagem:{ativa:true,albuns:['uuid-album','uuid-privado','inexistente'],trofeus:['uuid-t']}});
+let viagens=montarViagens([escolhido,post('aviso',{tipo:'aviso',viagem:{ativa:true,albuns:[],trofeus:[]}}),post('oculto',{rascunho:true})],[album,privado],[{id:'t',registroId:'uuid-t',data:{rascunho:false}}]);
 assert.equal(viagens.length,1);assert.deepEqual(viagens[0].albuns,[album]);assert.equal(viagens[0].trofeus.length,1);
-assert.equal(montarViagens([atual],[album],[],[])[0].albuns.length,0,'Não associar só por semelhança');
+assert.equal(montarViagens([atual],[album],[]).length,0,'Sem opt-in não cria página só por tipo/cidade');
+assert.equal(montarViagens([post('sem-vinculos',{viagem:{ativa:true,albuns:[],trofeus:[]}})],[album],[])[0].albuns.length,0);
 const { iniciarFiltrosTrofeus } = await carregar('src/lib/filtros-trofeus.ts');
 const dom=new JSDOM(`<form id="filtros-trofeus" hidden>${['ano','cidade','tipo'].map((c,i)=>`<select name="${c}"><option value="">Todos</option><option value="${['2026','Recife','placa'][i]}">Escolha</option></select>`).join('')}<button type="reset">Limpar</button></form><p id="resultado-trofeus"></p><div data-grupo-filtro><article data-peca-filtro data-ano="2026" data-cidade="Recife" data-tipo="placa"></article></div><div data-grupo-filtro><article data-peca-filtro data-ano="2025" data-cidade="Olinda" data-tipo="trofeu"></article></div>`);
 const doc=dom.window.document;iniciarFiltrosTrofeus(doc);const form=doc.querySelector('form');assert.equal(form.hidden,false);

@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {montarEditorViagem} from '../src/lib/editor-viagem.js';
+const montar=(registro={},opcoes={})=>{
+ const dom=new JSDOM('<select id="tipo"><option value="relato">Relato</option><option value="aviso">Aviso</option></select><section></section>');
+ const raiz=dom.window.document.querySelector('section'),tipo=dom.window.document.querySelector('select');
+ const listas={albuns:[{id:'a1',titulo:'Pesqueira Moto Rock',data:'2026-11-28',local:'Pesqueira',publicado:true,capa_url:'https://fixture.invalid/foto.jpg'},{id:'a2',titulo:'Pesqueira Moto Fest',publicado:true},{id:'a3',titulo:'<img src=x onerror=alert(1)>',publicado:false,capa_url:'javascript:alert(1)'}],trofeus:[{id:'t1',evento:'Moto Rock',publicado:true}]};
+ const client={from(t){return{select(){return{order(){return{async range(){return{data:listas[t],error:null};}}}}}}}};
+ montarEditorViagem(raiz,{client,registro,tipo,...opcoes});return{dom,raiz,tipo};
+};
+const espera=()=>new Promise(r=>setImmediate(r));
+let {dom,raiz,tipo}=montar({viagem_ativa:true,viagem_albuns:['a1'],viagem_trofeus:['t1']});
+assert.throws(()=>raiz.lerViagem(),/Aguarde/);await espera();
+assert.deepEqual(raiz.lerViagem(),{viagem_ativa:true,viagem_albuns:['a1'],viagem_trofeus:['t1']});
+assert.equal(raiz.querySelectorAll('img').length,1);assert.equal(raiz.querySelector('img').getAttribute('onerror'),null);
+const busca=raiz.querySelector('input[type="search"]');busca.value='fest';busca.dispatchEvent(new dom.window.Event('input'));assert.equal(raiz.querySelectorAll('.pn-vinculo:not([hidden])').length,2,'Filtra álbuns sem filtrar outro grupo');assert.deepEqual(raiz.lerViagem().viagem_albuns,['a1'],'Busca não perde seleção');
+const fest=raiz.querySelector('input[value="a2"]');fest.checked=true;fest.dispatchEvent(new dom.window.Event('change'));assert.deepEqual(raiz.lerViagem().viagem_albuns,['a1','a2']);
+tipo.value='aviso';tipo.dispatchEvent(new dom.window.Event('change'));assert.equal(raiz.lerViagem().viagem_ativa,false);assert.deepEqual(raiz.lerViagem().viagem_albuns,['a1','a2']);dom.window.close();
+({dom,raiz}=montar({viagem_ativa:true,viagem_albuns:['apagado']}));await espera();assert.match(raiz.textContent,/Item indisponível/);assert.deepEqual(raiz.lerViagem().viagem_albuns,['apagado']);dom.window.close();
+const clientErro={from(){return{select(){return{order(){return{async range(){return{error:Error('offline')}}}}}}}}};
+({dom,raiz}=montar({viagem_ativa:true,viagem_albuns:['a1']},{client:clientErro}));await espera();assert.throws(()=>raiz.lerViagem(),/Não foi possível/);assert.ok(raiz.querySelector('button'));dom.window.close();
+let chamadas=0;({dom,raiz}=montar({}, {vigente:()=>false,client:{from(){chamadas++;throw Error();}}}));await espera();assert.equal(chamadas,0);dom.window.close();
+console.log('Editor de viagem: opt-in, seleção múltipla explícita, busca, UUIDs, rascunhos, XSS, tipo, indisponíveis, falha e sessão inválida aprovados.');

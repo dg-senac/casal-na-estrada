@@ -44,10 +44,12 @@ export type Post = {
     /** Link do YouTube, quando a publicação tem vídeo. */
     video?: string;
     videoArquivo?: string;
+    viagem?: { ativa: boolean; albuns: string[]; trofeus: string[] };
   };
 };
 
 export type Album = {
+  registroId?: string;
   id: string;
   slug: string;
   data: {
@@ -67,6 +69,7 @@ export type Album = {
 };
 
 export type Trofeu = {
+  registroId?: string;
   id: string;
   slug: string;
   body: string;
@@ -105,6 +108,7 @@ export type Encontro = {
     local?: string;
     confirmado: boolean;
     horaInicio?: string;
+    horaFim?: string;
     fonteUrl?: string;
     conferidoEm?: string;
     observacao?: string;
@@ -172,6 +176,7 @@ export function carregarPosts(): Promise<Post[]> {
           rascunho: l.publicado === false,
           video: texto(l.video_youtube),
           videoArquivo: texto(l.video_arquivo),
+          viagem: { ativa: l.viagem_ativa === true, albuns: lista<string>(l.viagem_albuns), trofeus: lista<string>(l.viagem_trofeus) },
         },
       };
     });
@@ -207,6 +212,7 @@ export function carregarAlbuns(): Promise<Album[]> {
       'albuns?select=*,album_fotos(*),album_videos(*)&publicado=eq.true&order=ordem.asc'
     );
     return linhas.map((l) => ({
+      registroId: String(l.id),
       id: l.slug as string,
       slug: l.slug as string,
       data: {
@@ -248,6 +254,7 @@ export function carregarTrofeus(): Promise<Trofeu[]> {
   return umaVez('trofeus', async () => {
     const linhas = await consultar<Linha>('trofeus?select=*,trofeu_fotos(*)&publicado=eq.true');
     return linhas.map((l) => ({
+      registroId: String(l.id),
       id: l.slug as string,
       slug: l.slug as string,
       body: (l.corpo ?? '') as string,
@@ -298,6 +305,7 @@ export function carregarEncontros(): Promise<Encontro[]> {
         local: texto(l.local),
         confirmado: l.confirmado !== false,
         horaInicio: typeof l.hora_inicio === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(l.hora_inicio) ? l.hora_inicio : undefined,
+        horaFim: typeof l.hora_fim === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(l.hora_fim) ? l.hora_fim : undefined,
         fonteUrl: texto(l.fonte_url),
         conferidoEm: texto(l.conferido_em),
         observacao: texto(l.observacao),

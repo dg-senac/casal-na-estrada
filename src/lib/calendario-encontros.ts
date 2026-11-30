@@ -29,12 +29,17 @@ export function calendarioEncontro(encontro: Encontro, endereco: string, agora =
   const inicio = dia(data.inicio);
   const fim = data.fim && data.fim >= data.inicio ? data.fim : data.inicio;
   const hora = data.horaInicio && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.horaInicio) ? data.horaInicio : undefined;
+  const horaFim = data.horaFim && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.horaFim) ? data.horaFim : undefined;
+  const instante = (d: Date, h: string) => new Date(`${dia(d).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')}T${h}:00-03:00`);
+  const inicioComHora = instante(data.inicio, hora || '00:00');
+  const fimComHora = horaFim ? instante(fim, horaFim) : undefined;
+  const terminoValido = fimComHora && fimComHora > inicioComHora ? fimComHora : undefined;
   const link = new URL(endereco);
   if (!['https:', 'http:'].includes(link.protocol)) throw new Error('Endereço inválido para o evento');
   const descricao = [
     'Agenda do Casal na Estrada. Confira a situação e a fonte oficial antes de sair.',
     data.cancelado ? `CANCELADO: ${data.motivoCancelamento || 'O encontro não vai mais acontecer.'}` : !data.confirmado ? 'Evento a confirmar.' : '',
-    hora ? 'Horário de início em Recife (UTC−03). O horário de encerramento não foi informado.' : 'Evento sem horário informado: salvo como dia inteiro.',
+    terminoValido ? `Término às ${horaFim}, horário de Recife (UTC−03).${!hora ? ' Início sem horário informado; referência à meia-noite.' : ''}` : hora ? 'Horário de início em Recife (UTC−03). O horário de encerramento não foi informado.' : 'Evento sem horário informado: salvo como dia inteiro.',
     data.fim ? `Período informado: ${data.inicio.toLocaleDateString('pt-BR')} a ${fim.toLocaleDateString('pt-BR')}.` : '',
     data.observacao || '',
     'Este arquivo é uma cópia: alterações e cancelamentos não são sincronizados automaticamente.',
@@ -43,7 +48,7 @@ export function calendarioEncontro(encontro: Encontro, endereco: string, agora =
   const linhas = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casal na Estrada//Agenda//PT-BR', 'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT', `UID:encontro-${encodeURIComponent(encontro.id)}@casal-na-estrada`, `DTSTAMP:${utc(agora)}`,
-    ...(hora ? [`DTSTART:${utc(new Date(`${inicio.slice(0,4)}-${inicio.slice(4,6)}-${inicio.slice(6,8)}T${hora}:00-03:00`))}`]
+    ...((hora || terminoValido) ? [`DTSTART:${utc(inicioComHora)}`, ...(terminoValido ? [`DTEND:${utc(terminoValido)}`] : [])]
       : [`DTSTART;VALUE=DATE:${inicio}`, `DTEND;VALUE=DATE:${dia(seguinte(fim))}`]),
     `SUMMARY:${textoCalendario(data.nome)}`,
     `LOCATION:${textoCalendario([data.local, data.cidade, data.uf].filter(Boolean).join(' — '))}`,

@@ -33,6 +33,8 @@ jobs:
         run: npm run test:video
       - name: Testar preferência de tema
         run: npm run test:tema
+      - name: Testar organização editorial de viagens
+        run: npm run test:viagens
       - name: Testar emergência e recuperação (dados fictícios)
         run: npm run test:emergencia
       - name: Conferir imagens e destaque do casal

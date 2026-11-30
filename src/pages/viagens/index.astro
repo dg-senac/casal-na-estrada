@@ -2,10 +2,10 @@
 import Base from '../../layouts/Base.astro';
 import { carregarPosts, postsNoAr } from '../../lib/dados';
 import { url } from '../../lib/url';
-const posts = postsNoAr(await carregarPosts()).filter(p => ['relato', 'crônica'].includes(p.data.tipo));
+const posts = postsNoAr(await carregarPosts()).filter(p => p.data.viagem?.ativa && ['relato', 'crônica'].includes(p.data.tipo));
 ---
 <Base title="Nossas viagens" description="O caderno de viagens do Casal na Estrada: histórias, percursos e recordações em um só lugar.">
-  <header class="page-head wrap"><p class="eyebrow">Um passeio, muitas histórias</p><h1 class="display">Nossas viagens</h1><p>Relatos de estrada, com as informações e recordações que já registramos de cada passeio.</p></header>
+  <header class="page-head wrap"><p class="eyebrow">Um passeio, muitas histórias</p><h1 class="display">Nossas viagens</h1><p>O passeio completo em um só lugar: a história no Diário, os álbuns e as lembranças que trouxemos na bagagem.</p></header>
   <section class="wrap section" aria-label="Viagens registradas">
     {posts.length === 0 && <p>Novas viagens aparecerão aqui quando as histórias forem publicadas.</p>}
     <div class="viagens">{posts.map(p => <article>

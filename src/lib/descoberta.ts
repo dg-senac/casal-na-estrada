@@ -13,12 +13,11 @@ export function historiasRelacionadas(atual: Post, posts: Post[], limite = 3): P
     .slice(0, limite);
 }
 
-/** Vínculos explícitos: nunca presumir que duas viagens na mesma cidade são a mesma. */
-export type VinculoViagem = { post: string; albuns: string[]; trofeus: string[] };
-export function montarViagens(posts: Post[], albuns: Album[], trofeus: Trofeu[], vinculos: VinculoViagem[]) {
-  return posts.filter(p => !p.data.rascunho && ['relato', 'crônica'].includes(p.data.tipo)).map(post => {
-    const v = vinculos.find(v => v.post === post.id);
-    return { post, albuns: albuns.filter(a => !a.data.rascunho && v?.albuns.includes(a.id)),
-      trofeus: trofeus.filter(t => !t.data.rascunho && v?.trofeus.includes(t.id)) };
+/** Vínculos por UUID do banco. A cidade e o título nunca criam associações. */
+export function montarViagens(posts: Post[], albuns: Album[], trofeus: Trofeu[]) {
+  return posts.filter(p => !p.data.rascunho && p.data.viagem?.ativa === true && ['relato', 'crônica'].includes(p.data.tipo)).map(post => {
+    const v = post.data.viagem!;
+    return { post, albuns: albuns.filter(a => !a.data.rascunho && a.registroId && v.albuns.includes(a.registroId)),
+      trofeus: trofeus.filter(t => !t.data.rascunho && t.registroId && v.trofeus.includes(t.registroId)) };
   });
 }
