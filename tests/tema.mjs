@@ -23,3 +23,13 @@ for(const fg of ['28231d','3e352b','615649','685c4f','a9321c']) for(const bg of 
  const a=luminancia(fg),b=luminancia(bg);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5);
 }
 console.log('Paleta clara: texto principal, secundário, notas e links >= 4.5:1 nos dois fundos principais.');
+
+// A paleta do painel precisa vencer :root mesmo se global.css sair depois no build.
+const admin=readFileSync('src/pages/admin.astro','utf8');
+assert.match(admin, /<html lang="pt-BR" class="pn-admin">/);
+assert.match(admin, /html\.pn-admin\s*\{\s*color-scheme: light;/);
+assert.match(admin, /html\.pn-admin\s*\{[^}]*--paper: #ece5d6;[^}]*--ink: #16130e;/s);
+assert.match(admin, /\.pn-body::after\s*\{ display: none; \}/);
+assert.match(admin, /name="theme-color" content="#ece5d6"/);
+assert.ok(!admin.includes('tema-inicial.js'));
+console.log('Admin: paleta clara com especificidade superior a :root, controles claros e sem textura noturna.');

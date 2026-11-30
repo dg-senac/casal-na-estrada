@@ -23,7 +23,7 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 ---
 
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="pn-admin">
   <head>
     <meta charset="utf-8" />
     {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={cspPainel(endereco)} />}
@@ -31,7 +31,7 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Painel — Casal na Estrada</title>
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#16130e" />
+    <meta name="theme-color" content="#ece5d6" />
     <link rel="icon" href={url("/favicon-32.png")} type="image/png" sizes="32x32" />
     <link rel="icon" href={url("/favicon-48.png")} type="image/png" sizes="48x48" />
     <link rel="apple-touch-icon" href={url('/media/logo-144.png')} />
@@ -92,7 +92,8 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
    * O painel é ferramenta de trabalho: continua no papel claro, mesmo com o
    * site de noite. Só aqui os tons antigos voltam a valer.
    */
-  :root {
+  html.pn-admin {
+    color-scheme: light;
     --paper: #ece5d6;
     --paper-2: #e2d9c6;
     --paper-3: #d8ceb8;
@@ -109,8 +110,11 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
     --paper-line: rgba(22, 19, 14, 0.22);
   }
 
+  /* O grão noturno do site não cobre a ferramenta de edição. */
+  .pn-body::after { display: none; }
+
   /* ============================================================
-     Painel — mesma paleta do site, tipografia de jornal.
+     Painel — paleta clara independente, tipografia de jornal.
      Todas as classes começam com "pn-" para não brigar com o site.
      ============================================================ */
 
