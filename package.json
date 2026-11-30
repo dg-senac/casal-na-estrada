@@ -16,7 +16,8 @@
     "test:calendario": "node tests/calendario-encontros.mjs",
     "test:editorial": "node tests/revisao-editorial.mjs && node tests/percursos.mjs && node tests/mapa-percursos.mjs",
     "test:video": "node tests/video-mp4.mjs && node tests/video-mp4-banco.mjs && node tests/video-mp4-html.mjs",
-    "test:tema": "node tests/tema.mjs"
+    "test:tema": "node tests/tema.mjs",
+    "test:viagens": "node tests/editor-viagem.mjs && node tests/vinculos-viagem-banco.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",

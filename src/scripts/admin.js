@@ -1,3 +1,4 @@
+import { montarEditorViagem } from '../lib/editor-viagem.js';
 import { montarUploadVideo } from '../lib/video-upload.js';
 import { abrirRevisaoEditorial } from '../lib/revisao-editorial.js';
 import { criarPublicacaoCloudflare } from '../lib/publicacao-cloudflare.js';
@@ -1065,6 +1066,7 @@ function formulario(registro) {
         ${cfgSecao.campos.map((c) => campoHTML(c, valores[c.n], registro)).join('')}
       </div>
       ${['posts', 'trofeus'].includes(cfgSecao.tabela) ? '<section id="pn-destinos-mapa" class="pn-destinos-mapa"></section>' : ''}
+      ${cfgSecao.tabela === 'posts' ? '<section class="pn-editor-viagem" id="pn-editor-viagem"></section>' : ''}
       <div class="pn-rodape-form">
         <button class="pn-btn" type="submit">Salvar</button>
         <button class="pn-btn pn-btn--claro" type="button" id="pn-previa">Prévia</button>
@@ -1089,6 +1091,7 @@ function formulario(registro) {
     if (copia.titulo) copia.titulo = `${copia.titulo} (cópia)`;
     if (copia.evento) copia.evento = `${copia.evento} (cópia)`;
     if ('publicado' in copia) copia.publicado = false;
+    copia.viagem_ativa = false;
     formulario(copia);
     avisar('Cópia aberta. Ajuste o que quiser e salve — ela entra fora do ar.');
   });
@@ -1096,6 +1099,12 @@ function formulario(registro) {
   const destinosMapa = document.getElementById('pn-destinos-mapa');
   if (destinosMapa) montarEditorDestinos(destinosMapa, registro?.destinos_mapa ?? []);
 
+  const editorViagem = document.getElementById('pn-editor-viagem');
+  if (editorViagem) {
+    const conta = usuario?.id;
+    montarEditorViagem(editorViagem, {client:supabase, registro:registro ?? {}, tipo:document.querySelector('[name="tipo"]'),
+      vigente:()=>Boolean(conta && usuario?.id===conta && editorViagem.isConnected)});
+  }
   prepararUploads();
   prepararFilhos(registro);
 
@@ -1439,6 +1448,11 @@ async function salvar(form) {
     if (!linha.querySelector('[data-v-titulo]').value.trim() || (!linha.querySelector('[data-video-valor]').value.trim() && !linha.querySelector('[data-v-youtube]').value.trim())) { avisar('Cada vídeo precisa de título e arquivo enviado. Remova as linhas vazias.', 'erro'); return; }
   }
   const dados = {};
+  const editorViagem = form.querySelector('#pn-editor-viagem');
+  if (editorViagem) {
+    try { Object.assign(dados, editorViagem.lerViagem()); }
+    catch (erro) { avisar(erro.message, 'erro'); return; }
+  }
   const editorMapa = form.querySelector('#pn-destinos-mapa');
   if (editorMapa) {
     try { dados.destinos_mapa = editorMapa.lerDestinos(); }
@@ -1505,6 +1519,9 @@ async function salvar(form) {
   // campos obrigatórios que aceitam nulo no banco
   if (dados.uf) dados.uf = dados.uf.toUpperCase().slice(0, 2);
 
+  if (dados.viagem_ativa && !dados.viagem_albuns?.length && !dados.viagem_trofeus?.length && !dados.distancia && !dados.video_arquivo && !dados.video_youtube && !dados.destinos_mapa?.length && !Object.values(dados.ficha_rota ?? {}).some(v => String(v).trim())) {
+    avisar('Para a página da viagem reunir algo além do Diário, escolha um álbum ou lembrança, ou informe vídeo/percurso. Caso contrário, desmarque “Criar página desta viagem”.', 'erro'); return;
+  }
   botao.disabled = true;
   botao.textContent = 'Salvando…';
 
@@ -1529,7 +1546,7 @@ async function salvar(form) {
     avisar(
       erro.code === '23505'
         ? 'Já existe um item com esse endereço (slug). Mude o título.'
-        : /destinos_mapa|ficha_rota|fonte_url|conferido_em|hora_inicio/.test(String(erro.message))
+        : /destinos_mapa|ficha_rota|fonte_url|conferido_em|hora_inicio|viagem_ativa|viagem_albuns|viagem_trofeus/.test(String(erro.message))
           ? 'Os novos campos do cadastro precisam ser ativados no banco de dados pelo responsável. As alterações não foram salvas.'
           : `Não consegui salvar: ${erro.message}`,
       'erro'

@@ -190,7 +190,7 @@ import { url } from '../../lib/url';
       </aside>
     </div>
 
-    {['relato', 'crônica'].includes(data.tipo) && <p class="wrap"><a class="btn" href={url(`/viagens/${post.id}`)}>Ver a viagem completa →</a></p>}
+    {data.viagem?.ativa && ['relato', 'crônica'].includes(data.tipo) && <p class="wrap"><a class="btn" href={url(`/viagens/${post.id}`)}>Ver a viagem completa →</a></p>}
     <section class="compartilhar wrap">
       <p class="eyebrow">Manda para quem roda com você</p>
       <div class="compartilhar__acoes">

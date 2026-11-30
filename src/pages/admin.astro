@@ -58,6 +58,17 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 </html>
 
 <style is:global>
+  .pn-editor-viagem { margin-block:1.5rem; padding:1.2rem; border:1px solid var(--line-strong); }
+  .pn-editor-viagem h3 { font:400 1.6rem var(--serif); }
+  .pn-editor-viagem fieldset { margin-block:1rem; border:1px solid var(--line-strong); padding:1rem; min-width:0; }
+  .pn-vinculos-lista { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:.7rem; max-height:440px; overflow:auto; margin-block:.8rem; }
+  .pn-vinculo { display:flex; align-items:center; gap:.7rem; padding:.8rem; border:1px solid var(--line); cursor:pointer; }
+  .pn-vinculo img { width:76px; height:76px; object-fit:contain; flex-shrink:0; }
+  .pn-vinculo input { flex:none; width:auto; }
+  .pn-vinculo span { overflow-wrap:anywhere; }
+  .pn-vinculo small { display:block; }
+  .pn-vinculo[hidden], .pn-editor-viagem [hidden] { display:none!important; }
+
   [data-upload-video] video { display:block; width:min(100%,480px); max-height:300px; margin-block:1rem; }
   [data-upload-video] video[hidden] { display:none; }
   .pn-revisao-item { padding: 1rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+const db=new PGlite();
+try{
+ await db.exec("set timezone='America/Recife';create role anon;create role authenticated;create role service_role;create schema origem_worker;create schema painel_privado;");
+ await db.exec(readFileSync('experiments/emergencia/esquema-colunas-observado.sql','utf8').replace('create schema restauracao;','').replaceAll('restauracao.','public.'));
+ await db.exec(readFileSync('supabase/migrations/202611210007_origem_worker_conteudo_publicado.sql','utf8'));
+ const sql=readFileSync('supabase/migrations/202612010001_vinculos_viagem.sql','utf8');await db.exec(sql);await db.exec(sql);
+ const a=(await db.query("insert into albuns(slug,titulo,publicado) values('rock','Moto Rock',true),('fest','Moto Fest',false) returning id,publicado")).rows;
+ const t=(await db.query("insert into trofeus(slug,evento,historia,publicado) values('rock','Peça Rock','Lembrança',true) returning id")).rows[0];
+ const p=(await db.query("insert into posts(slug,titulo,resumo,publicado,data) values('viagem','Relato','Resumo',true,current_date) returning id,viagem_ativa")).rows[0];assert.equal(p.viagem_ativa,false,'Não transforma relatos existentes em viagens automaticamente');
+ await db.query('update posts set viagem_ativa=true,viagem_albuns=$1,viagem_trofeus=$2 where id=$3',[[a[0].id,a[1].id],[t.id],p.id]);
+ let publico=(await db.query('select origem_worker.conteudo_publicado() c')).rows[0].c;
+ assert.equal(publico.posts[0].viagem_ativa,true);assert.deepEqual(publico.posts[0].viagem_albuns,[a[0].id]);assert.deepEqual(publico.posts[0].viagem_trofeus,[t.id]);assert.ok(!JSON.stringify(publico).includes(a[1].id),'Não vaza nem UUID de álbum em rascunho');
+ await assert.rejects(db.query("update posts set viagem_albuns=array['00000000-0000-4000-8000-000000000000']::uuid[]"));
+ await assert.rejects(db.exec("update posts set tipo='aviso'"));
+ assert.equal((await db.query('select viagem_albuns from posts')).rows[0].viagem_albuns.length,2,'Falha mantém vínculos anteriores');
+ await db.query('delete from albuns where id=$1',[a[0].id]);await db.exec("update posts set titulo='Outro título'");
+ publico=(await db.query('select origem_worker.conteudo_publicado() c')).rows[0].c;assert.deepEqual(publico.posts[0].viagem_albuns,[],'Item apagado não aparece');
+ await db.exec('update posts set publicado=false');publico=(await db.query('select origem_worker.conteudo_publicado() c')).rows[0].c;assert.equal(publico.posts.length,0);
+ await db.exec(`grant select,insert,update on posts to authenticated;grant select on albuns,trofeus to authenticated;
+ alter table posts enable row level security;
+ create policy somente_admin on posts for all to authenticated using(current_setting('test.admin',true)='sim') with check(current_setting('test.admin',true)='sim');
+ select set_config('test.admin','sim',false);set role authenticated;`);
+ await db.query('update posts set viagem_ativa=false,viagem_albuns=$1,viagem_trofeus=$2 where id=$3',[[],[t.id],p.id]);
+ await db.exec("select set_config('test.admin','nao',false)");
+ assert.equal((await db.query('update posts set viagem_ativa=true returning id')).rows.length,0);
+ await db.exec('reset role');
+ await db.exec('set role anon');await assert.rejects(db.query('select origem_worker.conteudo_publicado()'));await assert.rejects(db.exec('update posts set viagem_ativa=true'));await db.exec('reset role');
+ console.log('Vínculos/SQL: idempotência, opt-in, UUIDs, validação, atomicidade, privacidade, exclusão e permissões aprovados.');
+}finally{await db.close();}

@@ -148,15 +148,30 @@ O diálogo aceita Escape e retorna o foco ao botão. A redução de movimento re
 - Sala de troféus: filtros combináveis por ano, cidade e tipo, incluindo LEGO e
   registros sem ano/cidade; limpar restaura tudo. Sem JavaScript todas as peças
   continuam acessíveis. Contagem anunciada para leitores de tela.
-- `/viagens`: relatos e crônicas publicados (não avisos/notícias), respeitando o
-  agendamento do diário. Cada página reúne história, ficha de rota, lugares e
-  recordações vinculadas. O álbum completo mantém suas fotos e vídeos.
-- As associações entre viagem, álbum e troféu são **editoriais**, em
-  `src/data/viagens.ts`, por slugs existentes. Não são inferidas por cidade/data:
-  duas visitas ao mesmo lugar não significam a mesma viagem. A lista começa vazia
-  para não inventar associações do acervo; até serem confirmadas, a página mostra
-  uma mensagem clara e links para galeria e sala de troféus. Não exige migração,
-  não modifica registros do banco e ignora vínculos para itens não publicados.
+- `/viagens`: somente relatos/crônicas em que o casal marcou **Criar página desta
+  viagem**, respeitando a publicação e o agendamento. Exibe resumo, registros do
+  passeio e link **Ler a história no Diário**, sem duplicar o corpo inteiro.
+- No editor do Diário, **Página desta viagem** permite buscar e selecionar vários
+  álbuns e peças por título, foto, cidade, ano e status. A busca não desfaz a
+  seleção; Moto Rock e Moto Fest não são associados pelo nome ou pela cidade.
+- Os vínculos são armazenados por UUID no próprio post, junto com a edição, nas
+  colunas `viagem_ativa`, `viagem_albuns` e `viagem_trofeus`. Nada é inferido ou
+  criado em massa. Para ativar uma página pelo painel é preciso selecionar uma
+  recordação ou preencher informações de vídeo/percurso, evitando só uma cópia
+  do Diário. Trocar o tipo ou desativar a página preserva as seleções.
+- Seções sem conteúdo não aparecem. Álbuns e lembranças em rascunho não são
+  exibidos nem têm seus identificadores expostos no canal público. Itens removidos
+  aparecem como indisponíveis no editor, sem descarte silencioso; o casal pode
+  desmarcá-los. Um erro de carregamento bloqueia o salvamento de uma viagem ativa.
+- A seleção de álbuns mostra suas fotos e o acesso ao álbum completo com vídeos.
+  Não é preciso recadastrar mídia. Desativar uma viagem mantém o Diário intacto e
+  sua antiga URL de viagem redireciona para o relato, quando ainda publicado.
+- Banco: `supabase/migrations/202612010001_vinculos_viagem.sql` já aplicado no
+  projeto do site como `vinculos_viagem_painel`. A interface ainda depende da
+  publicação desta versão. É aditiva, com opt-in desligado por padrão; mantém
+  RLS e autorização do admin existentes e valida referências dentro da gravação
+  do post. Conferência remota: três campos e trigger instalados, RLS ativa e
+  nenhuma viagem ativada automaticamente. Os arquivos estáticos de vínculos foram substituídos pelo painel.
 
 Validação: `npm run test:descoberta`, `npx astro check` e build com
 `DADOS_FIXTURE=scripts/dados-exemplo.json npm run build` (fixture somente local,
