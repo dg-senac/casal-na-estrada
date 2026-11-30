@@ -31,6 +31,8 @@ jobs:
         run: npm run test:editorial
       - name: Testar upload e proteção de MP4
         run: npm run test:video
+      - name: Testar preferência de tema
+        run: npm run test:tema
       - name: Testar emergência e recuperação (dados fictícios)
         run: npm run test:emergencia
       - name: Conferir imagens e destaque do casal

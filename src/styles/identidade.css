@@ -1,0 +1,42 @@
+/* Identidade pública. O admin mantém suas fontes e sua paleta independentes. */
+:root {
+  --serif: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --body: 'Barlow', 'Helvetica Neue', system-ui, sans-serif;
+  color-scheme: dark;
+}
+html[data-tema='claro']:not([data-alto-contraste]) {
+  color-scheme: light;
+  --couro:#e2d8c6;
+  --paper:#f3eee3; --paper-2:#e9e2d5; --paper-3:#ddd4c4;
+  --ink:#28231d; --ink-2:#3e352b; --ink-soft:#615649; --ink-mute:#685c4f;
+  --rust:#a9321c; --rust-soft:#a9321c; --rust-text:#a9321c;
+  --line:rgba(40,35,29,.2); --line-strong:rgba(40,35,29,.5);
+  --paper-line:rgba(40,35,29,.38);
+}
+.site-publica :is(h1,h2,h3,.display,.brand__name,.foot__name) {
+  font-weight:400; letter-spacing:.018em; text-wrap:balance;
+}
+.site-publica :is(h1,h2,h3) em { font-style:normal; }
+.site-publica .prose { font-size:1.075rem; line-height:1.85; }
+.site-publica .prose :is(h2,h3) { line-height:1.12; }
+.site-publica .brand__name { font-size:1.6rem; letter-spacing:.035em; }
+.site-publica :is(h1,h2,h3) { overflow-wrap:anywhere; }
+/* Faixas escuras mantêm tinta clara nos dois temas, inclusive seus botões. */
+.site-publica :is(.section--ink,.foot,.masthead__meta,.aside-card--ink) {
+  --couro:#0d0b08;
+  --paper:#15120e; --paper-2:#1b1712; --paper-3:#221d17;
+  --ink:#ece4d3; --ink-2:#ded5c2; --ink-soft:#b7ae9b; --ink-mute:#b7ae9b;
+  --rust-text:#e0684a; --line:rgba(236,228,211,.2); --line-strong:rgba(236,228,211,.45);
+  --paper-line:rgba(236,228,211,.4);
+  color:var(--ink);
+}
+html[data-tema='claro']:not([data-alto-contraste]) .site-publica :is(.masthead,.masthead__bar) { background:var(--paper); }
+html[data-tema='claro']:not([data-alto-contraste]) body::after { opacity:.025; }
+/* Contraste aumentado é soberano: o tema salvo não o desativa. */
+html[data-alto-contraste] { color-scheme:dark; }
+html[data-alto-contraste] .site-publica :is(.section--ink,.foot,.masthead__meta,.aside-card--ink) {
+  --ink:#fff; --ink-2:#fff; --ink-soft:#eee; --ink-mute:#ddd; --rust-text:#ffbf9e;
+}
+@media(max-width:500px) { .site-publica .brand__name { font-size:1.4rem; } }
+
+.site-publica { font-size:clamp(1rem,.35vw + .93rem,1.1rem); }

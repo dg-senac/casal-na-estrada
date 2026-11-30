@@ -26,6 +26,7 @@ import { site } from '../data/site';
       <span class="masthead__dot">·</span>
       <span>Na estrada desde {site.desde}</span>
       <span class="masthead__spacer"></span>
+      <button class="tema-toggle" type="button" data-alternar-tema aria-label="Ativar modo claro" aria-pressed="false" hidden>☀ Modo claro</button>
       <a href={url("/encontros")} class="masthead__meta-link">Agenda: novos encontros em breve →</a>
     </div>
   </div>
@@ -99,7 +100,14 @@ import { site } from '../data/site';
   </div>
 </header>
 
+<script>
+  import { iniciarTema } from '../lib/tema';
+  iniciarTema();
+</script>
 <style>
+  .tema-toggle { display:inline-flex; align-items:center; background:transparent; color:inherit; border:1px solid currentColor; padding:.35rem .65rem; min-height:36px; font:inherit; letter-spacing:.04em; cursor:pointer; }
+  .tema-toggle[hidden] { display:none; }
+
   .masthead {
     position: sticky;
     top: 0;
