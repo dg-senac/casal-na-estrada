@@ -400,6 +400,7 @@ const SECOES = {
       { n: 'inicio', r: 'Começa em', t: 'data', req: true, col: 3 },
       { n: 'fim', r: 'Termina em', t: 'data', col: 3 },
       { n: 'hora_inicio', r: 'Horário de início', t: 'hora', col: 3, dica: 'Opcional. Horário de Recife (UTC−03). Deixe vazio se ainda não souber.' },
+      { n: 'hora_fim', r: 'Horário de término', t: 'hora', col: 3, dica: 'Opcional. Horário de Recife (UTC−03). Se passar da meia-noite, ajuste também a data em Termina em.' },
       { n: 'cidade', r: 'Cidade', t: 'texto', req: true, col: 4 },
       { n: 'uf', r: 'UF', t: 'texto', col: 2, max: 2 },
       { n: 'local', r: 'Local', t: 'texto', dica: 'Opcional. Ex.: Pátio de Eventos' },
@@ -411,7 +412,7 @@ const SECOES = {
     ],
     resumo: (r) => ({
       titulo: r.nome,
-      meta: `${dataBR(r.inicio)}${r.hora_inicio ? ' às ' + r.hora_inicio + ' (Recife)' : ''}${r.fim ? ' a ' + dataBR(r.fim) : ''} · ${r.cidade || ''}${r.uf ? '/' + r.uf : ''}`,
+      meta: `${dataBR(r.inicio)}${r.hora_inicio ? ' às ' + r.hora_inicio + ' (Recife)' : ''}${r.fim ? ' a ' + dataBR(r.fim) : ''}${r.hora_fim ? ' · término às ' + r.hora_fim : ''} · ${r.cidade || ''}${r.uf ? '/' + r.uf : ''}`,
       foto: null,
       link: r.publicado ? `${BASE}encontros/` : null,
     }),
@@ -1497,9 +1498,10 @@ async function salvar(form) {
   }
 
   if (cfgSecao.tabela === 'encontros') {
-    if (dados.hora_inicio && !/^([01]\d|2[0-3]):[0-5]\d$/.test(dados.hora_inicio)) { avisar('Informe um horário válido no formato HH:MM.', 'erro'); return; }
+    if ([dados.hora_inicio, dados.hora_fim].some(hora => hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))) { avisar('Informe um horário válido no formato HH:MM.', 'erro'); return; }
     if (dados.fonte_url && !fonteEncontro(dados.fonte_url)) { avisar('Informe um link HTTP(S) válido para a fonte, sem usuário ou senha.', 'erro'); return; }
     if (dados.conferido_em && !dataConferencia(dados.conferido_em)) { avisar('Informe uma data de conferência válida.', 'erro'); return; }
+    if (dados.hora_fim && (dados.fim || dados.inicio) === dados.inicio && dados.hora_fim <= (dados.hora_inicio || '00:00')) { avisar('O término deve ser depois do início. Se passar da meia-noite, ajuste a data em Termina em.', 'erro'); return; }
     if (dados.fim && dados.inicio && dados.fim < dados.inicio) { avisar('O término não pode ser anterior ao início do encontro.', 'erro'); return; }
   }
 
@@ -1546,7 +1548,7 @@ async function salvar(form) {
     avisar(
       erro.code === '23505'
         ? 'Já existe um item com esse endereço (slug). Mude o título.'
-        : /destinos_mapa|ficha_rota|fonte_url|conferido_em|hora_inicio|viagem_ativa|viagem_albuns|viagem_trofeus/.test(String(erro.message))
+        : /destinos_mapa|ficha_rota|fonte_url|conferido_em|hora_inicio|hora_fim|viagem_ativa|viagem_albuns|viagem_trofeus/.test(String(erro.message))
           ? 'Os novos campos do cadastro precisam ser ativados no banco de dados pelo responsável. As alterações não foram salvas.'
           : `Não consegui salvar: ${erro.message}`,
       'erro'

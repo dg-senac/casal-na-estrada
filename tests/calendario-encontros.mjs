@@ -21,3 +21,6 @@ for(const linha of ics.split('\r\n'))assert.ok(Buffer.byteLength(linha)<=75,`Lin
 assert.ok(!ics.includes('�'));assert.equal(desdobrar(dobrarLinhaCalendario('á'.repeat(100))),'á'.repeat(100));
 assert.throws(()=>gerar({inicio:new Date('inválida')}));
 console.log('Calendário: RFC 5545, UTF-8, CRLF, datas inclusivas, virada de ano, UTC−03, horário ausente, cancelamento e injeção aprovados.');
+ics=gerar({horaInicio:'18:00',horaFim:'22:00'});assert.match(ics,/DTEND:20270101T010000Z/);
+ics=gerar({horaInicio:'23:00',horaFim:'02:00',fim:new Date('2027-01-01T12:00:00')});assert.match(ics,/DTEND:20270101T050000Z/);
+ics=gerar({horaFim:'16:00'});assert.match(ics,/DTSTART:20261231T030000Z/);assert.match(ics,/DTEND:20261231T190000Z/);
