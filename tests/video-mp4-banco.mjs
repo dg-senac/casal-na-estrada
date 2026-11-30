@@ -3,7 +3,9 @@ import {readFileSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 const db=new PGlite();
 try {
- await db.exec(`create role anon;create role authenticated;create role service_role;create schema storage;
+ // A autorização de publicação usa o dia de Recife, inclusive entre 00h e 03h UTC.
+ await db.exec(`set timezone='America/Recife';
+ create role anon;create role authenticated;create role service_role;create schema storage;
  create table storage.buckets(id text primary key,public boolean,file_size_limit bigint,allowed_mime_types text[]);
  insert into storage.buckets values ('midia-rascunhos',false,10485760,array['image/jpeg']);
  create table storage.objects(bucket_id text,name text);alter table storage.objects enable row level security;

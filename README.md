@@ -254,8 +254,36 @@ não é uma solução para vídeos longos ou streaming adaptativo.
 3. Publicar código do site/Worker pelo fluxo normal com conteúdo real. Não usar
    o build com fixture. A reescrita Cloudflare existente cobre as URLs `.mp4`.
 
-Nesta alteração esses passos remotos **não foram executados**; consulta de
-metadados do banco apenas confirmou que `albuns.id`/`album_id` são UUID e que
-`album_videos.arquivo` já existe. Testes: `npm run test:video` em Node >=22.23.4
-(upload, SQL/RLS, origem HMAC, Range e HTML gerado). Nenhum vídeo real é incluído
-no repositório ou enviado durante os testes.
+Ativação remota posterior ao PR #55: a migração `video_mp4_privado` foi aplicada
+no projeto `pjglrlullnchqazxpvyn`, e a Edge `midia-worker` foi atualizada para a
+versão 4, ACTIVE, mantendo `verify_jwt=false` e a autenticação HMAC existente.
+A consulta de conferência confirmou bucket privado, MIME `video/mp4`, limite de
+20 MiB, coluna `posts.video_arquivo`, RPC transacional e ausência de permissão
+anônima para salvar vídeos ou chamar a autorização interna de mídia. Nenhum
+registro editorial ou objeto existente foi alterado. O envio real pelo navegador
+e a reprodução pública ainda precisam de confirmação; não foi realizado deploy
+manual do site/Worker nesta ativação.
+
+Testes locais da implementação: `npm run test:video` em Node >=22.23.4 (upload,
+SQL/RLS, origem HMAC, Range e HTML gerado). Nenhum vídeo real é incluído no
+repositório ou enviado durante os testes.
+
+### Identidade tipográfica e tema claro/escuro
+
+Páginas públicas usam Bebas Neue nos títulos e Barlow no corpo; navegação mantém
+Barlow Condensed. Fontes são hospedadas no próprio build, sem Google Fonts ou
+serviço externo. A fonte de títulos é uma família existente licenciada, não uma
+fonte exclusiva. O admin mantém a tipografia e a paleta anteriores.
+
+O botão de tema fica na faixa do topo, disponível no celular e no desktop. O
+padrão é escuro; a escolha clara/escura é salva em `casal-tema-v1`, aplicada antes
+da pintura pelo script local `tema-inicial.js` e sincronizada entre abas. Sem
+armazenamento a troca funciona na página atual. Sem JavaScript o botão não é
+mostrado e o site mantém o tema escuro. Alto contraste da acessibilidade tem
+prioridade, sem apagar o tema escolhido. Fotos e registros editoriais do banco
+não são modificados; apenas as chamadas institucionais da home foram ajustadas.
+
+`npm run test:tema` verifica inicialização, alternância, persistência, abas,
+armazenamento bloqueado, alto contraste, isolamento do admin e contraste da
+paleta clara. A prévia local utiliza `DADOS_FIXTURE=scripts/dados-exemplo.json`:
+são dados de demonstração; nunca publicar esse build.

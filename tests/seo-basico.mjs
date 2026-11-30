@@ -11,7 +11,7 @@ assert.match(descricao,/Recife/);
 assert.match(descricao,/Pernambuco e no Nordeste/);
 assert.equal(doc.querySelector('meta[property="og:description"]').content,descricao);
 assert.equal(doc.querySelectorAll('h1').length,1);
-assert.match(doc.querySelector('h1').textContent.replace(/\s+/g,' '),/Duas pessoas,uma moto,o Brasil inteiro\./);
+assert.match(doc.querySelector('h1').textContent.replace(/\s+/g,' '),/A estrada é melhor a dois\./);
 const capa=doc.querySelector('.hero__lead').textContent.replace(/\s+/g,' ');
 for(const termo of ['Recife','mototurismo','bate-voltas','encontros de motociclistas','Pernambuco','Nordeste'])assert.ok(capa.includes(termo));
 assert.ok(doc.querySelector('a[href="https://instagram.com/casal_naestrada2.4"]'));

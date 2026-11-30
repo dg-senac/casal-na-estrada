@@ -1,16 +1,17 @@
 ---
 import { jsonSeguro } from '../lib/json-seguro';
-import '@fontsource/bodoni-moda/400.css';
-import '@fontsource/bodoni-moda/500.css';
-import '@fontsource/bodoni-moda/400-italic.css';
-import '@fontsource/bodoni-moda/500-italic.css';
-import '@fontsource/bodoni-moda/700.css';
 import '@fontsource/barlow-condensed/400.css';
 import '@fontsource/barlow-condensed/500.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
-import '@fontsource-variable/inter';
+import '@fontsource/bebas-neue/latin-400.css';
+import '@fontsource/barlow/latin-400.css';
+import '@fontsource/barlow/latin-500.css';
+import '@fontsource/barlow/latin-600.css';
+import '@fontsource/barlow/latin-700.css';
+import '@fontsource/barlow/latin-400-italic.css';
 import '../styles/global.css';
+import '../styles/identidade.css';
 
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -62,6 +63,7 @@ const fichaSite = {
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical.href} />
     <meta name="theme-color" content="#15120e" />
+    <script is:inline src={url('/tema-inicial.js')}></script>
     {noindex && <meta name="robots" content="noindex" />}
 
     <meta property="og:type" content="website" />
@@ -81,7 +83,7 @@ const fichaSite = {
     <script type="application/ld+json" is:inline set:html={jsonSeguro(fichaSite)} />
   </head>
 
-  <body>
+  <body class="site-publica">
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <Header />
     <main id="conteudo">
