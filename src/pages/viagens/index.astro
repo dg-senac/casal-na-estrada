@@ -7,7 +7,13 @@ const posts = postsNoAr(await carregarPosts()).filter(p => p.data.viagem?.ativa 
 <Base title="Nossas viagens" description="O caderno de viagens do Casal na Estrada: histórias, percursos e recordações em um só lugar.">
   <header class="page-head wrap"><p class="eyebrow">Um passeio, muitas histórias</p><h1 class="display">Nossas viagens</h1><p>O passeio completo em um só lugar: a história no Diário, os álbuns e as lembranças que trouxemos na bagagem.</p></header>
   <section class="wrap section" aria-label="Viagens registradas">
-    {posts.length === 0 && <p>Novas viagens aparecerão aqui quando as histórias forem publicadas.</p>}
+    {posts.length === 0 && <aside class="viagens-oficina" aria-labelledby="viagens-oficina-titulo">
+      <p class="eyebrow">Parada rápida na oficina</p>
+      <h2 id="viagens-oficina-titulo">Viagens no cavalete. Em breve, de volta à estrada.</h2>
+      <p>Esta parte do site está em manutenção. Estamos apertando os últimos parafusos e arrumando a bagagem para reunir nossos percursos, fotos e lembranças de cada viagem por aqui.</p>
+      <p>Logo damos a partida! Enquanto isso, puxe uma cadeira e acompanhe as histórias que já rodaram com a gente.</p>
+      <a class="link-arrow" href={url('/diario/')}>Pegar a estrada pelo Diário →</a>
+    </aside>}
     <div class="viagens">{posts.map(p => <article>
       <a href={url(`/viagens/${p.id}`)}><img src={url(p.data.capaMini ?? p.data.capa)} alt={p.data.capaAlt} loading="lazy" width="900" height="600" /><h2>{p.data.titulo}</h2></a>
       <p>{p.data.local}{p.data.uf ? ` — ${p.data.uf}` : ''} · {p.data.data.toLocaleDateString('pt-BR')}</p><p>{p.data.resumo}</p>
@@ -15,4 +21,9 @@ const posts = postsNoAr(await carregarPosts()).filter(p => p.data.viagem?.ativa 
     </article>)}</div>
   </section>
 </Base>
-<style>.viagens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2rem}.viagens img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}.viagens h2{font-family:var(--serif);font-size:1.8rem;margin-block:1rem}.viagens article{border-bottom:1px solid var(--line);padding-bottom:2rem}</style>
+<style>
+.viagens-oficina{max-width:760px;margin:0 auto 2rem;padding:clamp(1.5rem,4vw,3rem);border:1px solid var(--line-strong);border-top:4px solid var(--rust);background:var(--paper-2)}
+.viagens-oficina h2{font-family:var(--serif);font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.15;margin-block:.8rem 1.2rem}
+.viagens-oficina p{margin-bottom:1.2rem}
+.viagens-oficina .link-arrow{display:inline-block}
+.viagens{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:2rem}.viagens img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}.viagens h2{font-family:var(--serif);font-size:1.8rem;margin-block:1rem}.viagens article{border-bottom:1px solid var(--line);padding-bottom:2rem}</style>
