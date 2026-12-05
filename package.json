@@ -28,7 +28,7 @@
     "@fontsource/bodoni-moda": "^5.3.0",
     "@supabase/supabase-js": "^2.119.0",
     "astro": "7.4.13",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "leaflet": "^1.9.4",
     "marked": "^18.2.0",
     "sanitize-html": "^2.18.2"
@@ -45,5 +45,8 @@
   },
   "engines": {
     "node": ">=22.23.4"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }

@@ -7,10 +7,11 @@ export function textoCalendario(valor: string): string {
 }
 /** Máximo de 75 octetos por linha, sem quebrar caracteres UTF-8. */
 export function dobrarLinhaCalendario(linha: string): string {
+  const encoder = new TextEncoder();
   const partes: string[] = [];
   let atual = ''; let bytes = 0;
   for (const caractere of linha) {
-    const tamanho = new TextEncoder().encode(caractere).length;
+    const tamanho = encoder.encode(caractere).length;
     if (bytes + tamanho > 75) { partes.push(atual); atual = ' '; bytes = 1; }
     atual += caractere; bytes += tamanho;
   }

@@ -36,5 +36,6 @@ for(const hora of ['24:00','12:60','','18:30','02:00'])await assert.rejects(dbFi
 await dbFim.exec("update encontros set fim='2026-11-22',hora_fim='02:00'");
 assert.match(readFileSync('src/scripts/admin.js','utf8'),/n: 'hora_fim', r: 'Horário de término', t: 'hora'/);
 assert.match(readFileSync('src/pages/encontros.astro','utf8'),/e.data.horaInicio, e.data.horaFim/);
+assert.match(readFileSync('src/pages/encontros.astro','utf8'),/data-fim=\{e.limites.fim\}/);
 await dbFim.close();
 console.log('Término: hora exata, meia-noite, múltiplos dias, opcional e validação SQL aprovados.');

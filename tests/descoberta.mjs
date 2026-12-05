@@ -25,3 +25,14 @@ form.elements.namedItem('cidade').value='Recife';form.elements.namedItem('tipo')
 doc.querySelector('[data-peca-filtro]').dataset.tipo='trofeu';form.dispatchEvent(new dom.window.Event('change'));assert.match(doc.querySelector('#resultado-trofeus').textContent,/Nenhuma/);
 form.reset();await new Promise(r=>queueMicrotask(r));assert.equal(doc.querySelectorAll('[data-peca-filtro]:not([hidden])').length,2);
 console.log('OK: histórias relacionadas, vínculos explícitos, proteção de rascunhos e filtros combinados/reset.');
+// Oráculo da regra anterior: refatoração deve preservar pontuação, desempates e entradas.
+const referencia = (atual, posts, limite=3) => {
+ const pontos = p => (normalizar(atual.data.local) && normalizar(atual.data.local)===normalizar(p.data.local) && normalizar(atual.data.uf)===normalizar(p.data.uf)?8:0)
+  +p.data.tags.filter(t=>atual.data.tags.some(a=>normalizar(a)===normalizar(t))).length*3+(p.data.tipo===atual.data.tipo?1:0);
+ return posts.filter(p=>p.id!==atual.id&&!p.data.rascunho).sort((a,b)=>pontos(b)-pontos(a)||b.data.data-a.data.data||a.id.localeCompare(b.id)).slice(0,limite);
+};
+const candidatos=Array.from({length:120},(_,i)=>post(String(i),{local:['Recife',' Gravatá ',''][i%3],uf:['PE','BA'][i%2],tags:[['Serra','serra'],['CAFÉ'],[],['Estrada',' café ']][i%4],data:new Date(2026,0,i%28+1),rascunho:i%7===0,tipo:i%2?'crônica':'relato'}));
+const antes=JSON.stringify(candidatos);
+for(const foco of candidatos.slice(0,20))for(const limite of [0,1,3,20,200])assert.deepEqual(historiasRelacionadas(foco,candidatos,limite),referencia(foco,candidatos,limite));
+assert.equal(JSON.stringify(candidatos),antes,'Ordenação não altera conteúdo nem ordem de entrada');
+console.log('Afinidade: 100 comparações com a regra anterior, acentos, tags repetidas, limites e desempates preservados.');
