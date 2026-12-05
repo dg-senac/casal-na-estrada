@@ -7,7 +7,8 @@ const js=ts.transpileModule(fonte,{compilerOptions:{module:ts.ModuleKind.ES2022,
 const {normalizarPreferencias,iniciarAcessibilidade}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 assert.deepEqual(normalizarPreferencias({texto:999,contraste:'true'}),{texto:100,contraste:false,movimento:false});
 const html=fs.readFileSync('src/components/Acessibilidade.astro','utf8').split('<script>')[0];
-const dom=new JSDOM(html,{url:'https://fixture.invalid'});
+const gatilhos='<button data-acesso-abrir hidden>Desktop</button><div id="menu-mobile"><button data-acesso-abrir hidden>Celular</button></div>';
+const dom=new JSDOM(gatilhos+html,{url:'https://fixture.invalid'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.localStorage=dom.window.localStorage;globalThis.Event=dom.window.Event;
 let eventos=0;window.addEventListener('acessibilidade:alterada',()=>eventos++);
 const d=document.querySelector('dialog');
@@ -17,7 +18,8 @@ iniciarAcessibilidade();
 assert.equal(document.documentElement.style.fontSize,'130%');
 assert.ok(document.documentElement.hasAttribute('data-alto-contraste'));
 assert.ok(document.documentElement.hasAttribute('data-reduzir-movimento'));
-const abrir=document.querySelector('[data-acesso-abrir]');assert.equal(abrir.hidden,false);abrir.click();assert.ok(d.hasAttribute('open'));
+const abrir=document.querySelector('[data-acesso-abrir]');
+abrir.getClientRects=()=>[{}];assert.equal(abrir.hidden,false);abrir.click();assert.ok(d.hasAttribute('open'));
 document.querySelector('[data-acesso-fechar]').click();assert.equal(document.activeElement,abrir);
 const texto=document.querySelector('select');texto.value='150';texto.dispatchEvent(new Event('change'));
 assert.equal(JSON.parse(localStorage.getItem('casal-acessibilidade-v1')).texto,150);
@@ -30,3 +32,10 @@ iniciarAcessibilidade();texto.value='115';texto.dispatchEvent(new Event('change'
 assert.ok(eventos>=4);
 const carrossel=fs.readFileSync('src/components/CarrosselHero.astro','utf8');assert.match(carrossel,/!reduzir\(\) && !paused/);assert.match(carrossel,/acessibilidade:alterada/);
 console.log('Acessibilidade: preferências, validação, persistência, restauração, foco e armazenamento bloqueado OK.');
+
+const mobile=document.querySelector('#menu-mobile button');mobile.getClientRects=()=>[{}];
+mobile.click();document.querySelector('[data-acesso-fechar]').click();assert.equal(document.activeElement,mobile);
+mobile.click();mobile.getClientRects=()=>[];document.querySelector('[data-acesso-fechar]').click();assert.equal(document.activeElement,abrir);
+assert.ok(!html.includes('data-acesso-abrir'),'Sem botão duplicado no rodapé');
+const header=fs.readFileSync('src/components/Header.astro','utf8');assert.equal((header.match(/data-acesso-abrir/g)||[]).length,2);
+console.log('Acessibilidade no cabeçalho: dois gatilhos, retorno de foco e troca de largura aprovados.');
