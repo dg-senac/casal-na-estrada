@@ -46,6 +46,8 @@ jobs:
           node tests/corte-origens.mjs
       - name: Conferir próxima presença do casal
         run: node tests/proxima-parada.mjs
+      - name: Conferir movimento acessível
+        run: node tests/animacoes.mjs
       - name: Conferir tipos
         run: npx astro check
       - name: Compilar e testar Worker, assets e D1 local

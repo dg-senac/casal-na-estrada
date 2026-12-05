@@ -61,6 +61,7 @@ import { site } from '../data/site';
             </a>
           ))
         }
+        <button class="nav__link acesso-nav" type="button" data-acesso-abrir hidden aria-haspopup="dialog" aria-controls="opcoes-acessibilidade">Acessibilidade</button>
       </nav>
 
       <a class="nav-busca" href={url("/buscar")} aria-label="Buscar no site" title="Buscar no site">
@@ -95,6 +96,7 @@ import { site } from '../data/site';
           Buscar
         </a>
       </nav>
+      <button class="menu-mobile__link acesso-nav" type="button" data-acesso-abrir hidden aria-haspopup="dialog" aria-controls="opcoes-acessibilidade">Opções de acessibilidade</button>
       <p class="menu-mobile__foot">Recife — PE · desde {site.desde}</p>
     </div>
   </div>
@@ -105,6 +107,9 @@ import { site } from '../data/site';
   iniciarTema();
 </script>
 <style>
+  .acesso-nav { appearance:none; background:transparent; color:inherit; border:0; text-align:left; cursor:pointer; font-family:var(--sans); min-height:44px; }
+  .acesso-nav[hidden] { display:none; }
+
   .tema-toggle { display:inline-flex; align-items:center; background:transparent; color:inherit; border:1px solid currentColor; padding:.35rem .65rem; min-height:36px; font:inherit; letter-spacing:.04em; cursor:pointer; }
   .tema-toggle[hidden] { display:none; }
 
