@@ -107,6 +107,7 @@ export type Encontro = {
     uf: string;
     local?: string;
     confirmado: boolean;
+    presencaCasal?: boolean;
     horaInicio?: string;
     horaFim?: string;
     fonteUrl?: string;
@@ -304,6 +305,7 @@ export function carregarEncontros(): Promise<Encontro[]> {
         uf: (l.uf ?? '') as string,
         local: texto(l.local),
         confirmado: l.confirmado !== false,
+        presencaCasal: l.presenca_casal === true,
         horaInicio: typeof l.hora_inicio === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(l.hora_inicio) ? l.hora_inicio : undefined,
         horaFim: typeof l.hora_fim === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(l.hora_fim) ? l.hora_fim : undefined,
         fonteUrl: texto(l.fonte_url),

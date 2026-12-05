@@ -1,0 +1,48 @@
+---
+import type { Encontro } from '../lib/dados';
+import { limitesEncontro } from '../lib/tempo-encontros';
+import { escolherProximaParada } from '../lib/proxima-parada.js';
+import { url } from '../lib/url';
+interface Props { encontros: Encontro[] }
+const { encontros }: Props = Astro.props;
+const candidatos = encontros.map(e => ({
+  id: e.id, presenca: e.data.presencaCasal === true, confirmado: e.data.confirmado,
+  cancelado: e.data.cancelado,
+  ...limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim),
+  encontro: e,
+})).filter(e => e.presenca && e.confirmado && !e.cancelado);
+const proximo = escolherProximaParada(candidatos);
+---
+<aside class="proxima-parada" data-proxima-parada hidden={!proximo} aria-label="Próxima presença do casal">
+  <p class="eyebrow">Nossa próxima parada</p>
+  {candidatos.map(c => <div data-parada-item data-id={c.id} data-inicio={c.inicio} data-fim={c.fim} hidden={c !== proximo}>
+    <h3>{c.encontro.data.nome}</h3>
+    <p>{c.encontro.data.inicio.toLocaleDateString('pt-BR')}{c.encontro.data.horaInicio ? ` às ${c.encontro.data.horaInicio}` : ''} · {c.encontro.data.cidade}/{c.encontro.data.uf}</p>
+    <a class="link-arrow" href={url(`/encontros/#encontro-${encodeURIComponent(c.id)}`)}>A gente se encontra por lá →</a>
+  </div>)}
+</aside>
+<script>
+  import { escolherProximaParada } from '../lib/proxima-parada.js';
+  const bloco = document.querySelector<HTMLElement>('[data-proxima-parada]');
+  if (bloco) {
+    const itens = [...bloco.querySelectorAll<HTMLElement>('[data-parada-item]')].map(elemento => ({
+      elemento, id: elemento.dataset.id!, inicio: Number(elemento.dataset.inicio), fim: Number(elemento.dataset.fim),
+      presenca: true, confirmado: true, cancelado: false,
+    }));
+    const atualizar = () => {
+      const proximo = escolherProximaParada(itens);
+      bloco.hidden = !proximo;
+      for (const item of itens) item.elemento.hidden = item !== proximo;
+    };
+    atualizar();
+    // Expira e troca o destaque mesmo se a página ficar aberta após o término.
+    window.setInterval(atualizar, 30_000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
+  }
+</script>
+<style>
+  .proxima-parada{margin-top:1.5rem;padding:1rem 1.2rem;border:1px solid var(--line);border-left:3px solid var(--rust)}
+  .proxima-parada[hidden],[data-parada-item][hidden]{display:none}
+  h3{font:400 1.5rem/1.2 var(--serif);margin-block:.5rem}
+  p:not(.eyebrow){font-size:.9rem;color:var(--ink-soft);margin-bottom:.6rem}
+</style>

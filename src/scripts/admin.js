@@ -408,6 +408,7 @@ const SECOES = {
       { n: 'fonte_url', r: 'Fonte oficial do encontro', t: 'texto', dica: 'Opcional. Link HTTP(S) do organizador ou da divulgação oficial. Não significa verificação automática.' },
       { n: 'conferido_em', r: 'Última conferência das informações', t: 'data', dica: 'Opcional. Preencha somente quando conferir as informações com a fonte. Não muda sozinho ao salvar.' },
       { n: 'confirmado', r: 'Data confirmada', t: 'sim', padrao: true },
+      { n: 'presenca_casal', r: 'Nós vamos a este encontro', t: 'sim', padrao: false, dica: 'Destaca a próxima presença do casal na página inicial. Não é o mesmo que confirmar a data do evento.' },
       { n: 'publicado', r: 'Publicado no site', t: 'sim', padrao: true },
     ],
     resumo: (r) => ({
@@ -1548,7 +1549,7 @@ async function salvar(form) {
     avisar(
       erro.code === '23505'
         ? 'Já existe um item com esse endereço (slug). Mude o título.'
-        : /destinos_mapa|ficha_rota|fonte_url|conferido_em|hora_inicio|hora_fim|viagem_ativa|viagem_albuns|viagem_trofeus/.test(String(erro.message))
+        : /destinos_mapa|ficha_rota|fonte_url|presenca_casal|conferido_em|hora_inicio|hora_fim|viagem_ativa|viagem_albuns|viagem_trofeus/.test(String(erro.message))
           ? 'Os novos campos do cadastro precisam ser ativados no banco de dados pelo responsável. As alterações não foram salvas.'
           : `Não consegui salvar: ${erro.message}`,
       'erro'
