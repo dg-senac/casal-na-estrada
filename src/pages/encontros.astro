@@ -7,9 +7,10 @@ import { site } from '../data/site';
 import { limitesEncontro, estadoEncontro } from '../lib/tempo-encontros';
 import { categoriaEncontro } from '../lib/categorias-encontros.js';
 
-const todos = (await carregarEncontros()).sort(
-  (a, b) => a.data.inicio.valueOf() - b.data.inicio.valueOf()
-);
+// Um único cálculo de limites por encontro no build, reutilizado em toda a página.
+const todos = (await carregarEncontros())
+  .map(e => ({ ...e, limites: limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim) }))
+  .sort((a, b) => a.data.inicio.valueOf() - b.data.inicio.valueOf());
 
 const estados = [...new Set(todos.map(e => e.data.uf.trim().toUpperCase()).filter(Boolean))].sort();
 const compartilharEncontro = (e: typeof todos[number]) => {
@@ -21,7 +22,7 @@ const hoje = new Date();
 
 // Agrupamento inicial no build; o navegador atualiza sem depender de novo deploy.
 const estado = (e: typeof todos[number]) => {
-  const t = limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim);
+  const t = e.limites;
   return estadoEncontro(t.inicio, t.fim, hoje.valueOf());
 };
 const categoria = (e: typeof todos[number]) => categoriaEncontro(estado(e), e.data.cancelado, e.data.confirmado);
@@ -38,7 +39,7 @@ const grupos = [
     ? b.data.inicio.valueOf() - a.data.inicio.valueOf()
     : a.data.inicio.valueOf() - b.data.inicio.valueOf()) }));
 const dadosContagem = todos.filter(e => e.data.confirmado && !e.data.cancelado).map(e => ({
-  ...limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim), nome: e.data.nome,
+  ...e.limites, nome: e.data.nome,
   local: `${e.data.cidade} — ${e.data.uf}`, uf: e.data.uf.trim().toUpperCase(),
 }));
 
@@ -134,8 +135,8 @@ const completo = (d: Date) =>
               data-evento
               id={`encontro-${e.id}`}
               data-uf={e.data.uf.trim().toUpperCase()}
-              data-inicio={limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim).inicio}
-              data-fim={limitesEncontro(e.data.inicio, e.data.fim, e.data.horaInicio, e.data.horaFim).fim}
+              data-inicio={e.limites.inicio}
+              data-fim={e.limites.fim}
               data-cancelado={String(e.data.cancelado)}
               data-confirmado={String(e.data.confirmado)}
               style={`--reveal-delay:${i * 60}ms`}

@@ -11,6 +11,10 @@ try{
  const sqlFim=readFileSync('supabase/migrations/202612010002_hora_fim_encontros.sql','utf8');await db.exec(sqlFim);await db.exec(sqlFim);
  await db.exec("insert into encontros(nome,inicio,hora_inicio,hora_fim,cidade,uf,publicado) values('Teste','2026-12-01','08:00','16:00','Recife','PE',true)");
  assert.equal((await db.query('select origem_worker.conteudo_publicado() c')).rows[0].c.encontros[0].hora_fim,'16:00');
+ const presenca=readFileSync('supabase/migrations/202612010003_presenca_casal.sql','utf8');await db.exec(presenca);await db.exec(presenca);
+ assert.equal((await db.query('select presenca_casal from encontros')).rows[0].presenca_casal,false);
+ await db.exec('update encontros set presenca_casal=true');
+ assert.equal((await db.query('select origem_worker.conteudo_publicado() c')).rows[0].c.encontros[0].presenca_casal,true);
  const a=(await db.query("insert into albuns(slug,titulo,publicado) values('rock','Moto Rock',true),('fest','Moto Fest',false) returning id,publicado")).rows;
  const t=(await db.query("insert into trofeus(slug,evento,historia,publicado) values('rock','Peça Rock','Lembrança',true) returning id")).rows[0];
  const p=(await db.query("insert into posts(slug,titulo,resumo,publicado,data) values('viagem','Relato','Resumo',true,current_date) returning id,viagem_ativa")).rows[0];assert.equal(p.viagem_ativa,false,'Não transforma relatos existentes em viagens automaticamente');

@@ -302,3 +302,18 @@ não são modificados; apenas as chamadas institucionais da home foram ajustadas
 armazenamento bloqueado, alto contraste, isolamento do admin e contraste da
 paleta clara. A prévia local utiliza `DADOS_FIXTURE=scripts/dados-exemplo.json`:
 são dados de demonstração; nunca publicar esse build.
+
+### Nossa próxima parada
+
+No admin, em Encontros, marque **Nós vamos a este encontro** somente quando a
+presença do casal estiver confirmada. A opção é independente de **Data confirmada**.
+A home destaca apenas um evento confirmado, não cancelado e ainda não encerrado.
+Sem presença marcada, o destaque fica oculto. O navegador atualiza a escolha a cada
+30 segundos e ao retornar à aba, usando o horário de término da agenda.
+Alterações de cadastro (inclusive cancelamento) entram pelo processo normal de
+publicação; uma página aberta não consulta o banco em tempo real.
+
+Antes de publicar esta interface, aplicar
+`supabase/migrations/202612010003_presenca_casal.sql`. A migração começa com todas
+as presenças desmarcadas; não confirma participação em nenhum evento existente.
+A preparação da Vercel foi retirada deste PR; a hospedagem segue na Cloudflare.

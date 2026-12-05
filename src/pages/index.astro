@@ -6,6 +6,7 @@ import { kilometros, kmTexto } from '../lib/estrada';
 import Base from '../layouts/Base.astro';
 import CarrosselHero from '../components/CarrosselHero.astro';
 import Vazio from '../components/Vazio.astro';
+import ProximaParada from '../components/ProximaParada.astro';
 
 const albuns = (await carregarAlbuns()).filter((a) => !a.data.rascunho).sort(
   (a, b) => b.data.data.valueOf() - a.data.data.valueOf()
@@ -333,6 +334,7 @@ import { ordenar, seloCurto } from '../lib/trofeus';
         e sempre tem um café na garrafa térmica.
       </p>
       <a class="btn btn--rust" href={url("/encontros")} style="margin-top:0.8rem">Ver agenda completa</a>
+      <ProximaParada encontros={agenda} />
     </div>
 
     <div class="agenda-home__list">

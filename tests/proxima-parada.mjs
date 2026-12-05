@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import { escolherProximaParada } from '../src/lib/proxima-parada.js';
+const criar = (id, extras={}) => ({id,inicio:100,fim:200,presenca:true,confirmado:true,cancelado:false,...extras});
+const itens=[criar('b'),criar('a')];
+assert.equal(escolherProximaParada(itens,150).id,'a');
+assert.equal(itens[0].id,'b','Não reordena a lista original');
+for(const extras of [{presenca:false},{presenca:undefined},{confirmado:false},{cancelado:true},{fim:150},{inicio:NaN},{fim:NaN}])assert.equal(escolherProximaParada([criar('x',extras)],150),undefined);
+assert.equal(escolherProximaParada([criar('antes',{fim:150}),criar('depois',{inicio:300,fim:400})],150).id,'depois');
+assert.equal(escolherProximaParada([],150),undefined);
+console.log('Próxima parada: opt-in, confirmação, cancelamento, expiração exata, troca, inválidos e imutabilidade aprovados.');
+// Executa o script real do componente com relógio controlado, sem esperar o timer.
+const {readFileSync}=await import('node:fs');
+const {JSDOM}=await import('jsdom');
+const ts=await import('typescript');
+const fonte=readFileSync('src/components/ProximaParada.astro','utf8');
+const codigo=fonte.match(/<script>([\s\S]*?)<\/script>/)[1].replace(/import .*?;\n/,'');
+const dom=new JSDOM('<aside data-proxima-parada><div data-parada-item data-id="a" data-inicio="100" data-fim="200"></div><div data-parada-item data-id="b" data-inicio="250" data-fim="300" hidden></div></aside>',{runScripts:'outside-only'});
+let agora=150,atualizar;
+dom.window.escolherProximaParada=itens=>escolherProximaParada(itens,agora);
+dom.window.setInterval=fn=>{atualizar=fn;return 1;};
+dom.window.eval(ts.transpileModule(codigo,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.None}}).outputText);
+const bloco=dom.window.document.querySelector('aside'),[a,b]=bloco.children;
+assert.equal(a.hidden,false);assert.equal(b.hidden,true);
+agora=200;atualizar();assert.equal(a.hidden,true);assert.equal(b.hidden,false);
+agora=300;atualizar();assert.equal(bloco.hidden,true);
+dom.window.close();
+console.log('Componente real: expiração, próximo evento e ocultação sem espaço vazio aprovados no DOM.');

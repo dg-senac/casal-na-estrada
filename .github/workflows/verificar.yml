@@ -44,6 +44,8 @@ jobs:
           node tests/trofeu-do-casal.mjs
           node tests/midia-admin-legada.mjs
           node tests/corte-origens.mjs
+      - name: Conferir próxima presença do casal
+        run: node tests/proxima-parada.mjs
       - name: Conferir tipos
         run: npx astro check
       - name: Compilar e testar Worker, assets e D1 local
