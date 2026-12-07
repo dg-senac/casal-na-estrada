@@ -21,5 +21,3 @@ export const site = {
   instagramUsuario: '@casal_naestrada2.4',
   mapa: 'https://maps.google.com/?q=Recife,+PE',
 };
-
-export type Site = typeof site;
