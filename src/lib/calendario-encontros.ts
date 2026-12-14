@@ -59,3 +59,44 @@ export function calendarioEncontro(encontro: Encontro, endereco: string, agora =
   ];
   return linhas.map(dobrarLinhaCalendario).join('\r\n') + '\r\n';
 }
+
+export function urlGoogleAgenda(encontro: Encontro, endereco: string): string {
+  const { data } = encontro;
+  const inicio = dia(data.inicio);
+  const fim = data.fim && data.fim >= data.inicio ? data.fim : data.inicio;
+  const hora = data.horaInicio && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.horaInicio) ? data.horaInicio : undefined;
+  const horaFim = data.horaFim && /^([01]\d|2[0-3]):[0-5]\d$/.test(data.horaFim) ? data.horaFim : undefined;
+  const instante = (d: Date, h: string) => new Date(`${dia(d).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3')}T${h}:00-03:00`);
+  const inicioComHora = instante(data.inicio, hora || '00:00');
+  const fimComHora = horaFim ? instante(fim, horaFim) : undefined;
+  const terminoValido = fimComHora && fimComHora > inicioComHora ? fimComHora : undefined;
+  const link = new URL(endereco);
+  if (!['https:', 'http:'].includes(link.protocol)) throw new Error('Endereço inválido para o evento');
+  const descricao = [
+    'Agenda do Casal na Estrada. Confira a situação e a fonte oficial antes de sair.',
+    data.cancelado ? `CANCELADO: ${data.motivoCancelamento || 'O encontro não vai mais acontecer.'}` : !data.confirmado ? 'Evento a confirmar.' : '',
+    terminoValido ? `Término às ${horaFim}, horário de Recife (UTC−03).${!hora ? ' Início sem horário informado; referência à meia-noite.' : ''}` : hora ? 'Horário de início em Recife (UTC−03). O horário de encerramento não foi informado.' : 'Evento sem horário informado: salvo como dia inteiro.',
+    data.fim ? `Período informado: ${data.inicio.toLocaleDateString('pt-BR')} a ${fim.toLocaleDateString('pt-BR')}.` : '',
+    data.observacao || '',
+    'Esta entrada é uma cópia: alterações e cancelamentos não são sincronizados automaticamente.',
+    link.href,
+  ].filter(Boolean).join('\n\n');
+
+  let dates: string;
+  if (hora || terminoValido) {
+    // Sem horário de término informado, usa 1h após o início (Google Agenda exige fim).
+    const fimUtc = terminoValido ?? new Date(inicioComHora.getTime() + 60 * 60 * 1000);
+    dates = `${utc(inicioComHora)}/${utc(fimUtc)}`;
+  } else {
+    dates = `${inicio}/${dia(seguinte(fim))}`;
+  }
+
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: data.nome,
+    dates,
+    details: descricao,
+    location: [data.local, data.cidade, data.uf].filter(Boolean).join(' — '),
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
