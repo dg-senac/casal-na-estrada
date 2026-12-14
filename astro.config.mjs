@@ -25,6 +25,11 @@ export default defineConfig({
   site,
   base,
   output: 'static',
+  // Prefetch no hover: antecipa o HTML da próxima página para a navegação parecer imediata.
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   // O painel não entra no sitemap: ele não aparece em busca nenhuma.
   integrations: [sitemap({ filter: (pagina) => !pagina.includes('/admin') && !new URL(pagina).pathname.endsWith('.ics') })],
   build: { inlineStylesheets: 'auto' },
