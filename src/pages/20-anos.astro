@@ -113,12 +113,7 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
         />
       </div>
       <div class="bebe__texto">
-        <h2 id="t-bebe" class="titulo-secao">O começo</h2>
-        <p class="bebe__frase">
-          Antes das viagens, das mudanças e das selfies — a imagem do que
-          vocês dois fizeram juntos:
-          <em>me darem a vida</em>. ❤️
-        </p>
+        <h2 id="t-bebe" class="titulo-secao">O começo de tudo</h2>
       </div>
     </section>
 
@@ -786,23 +781,6 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
     max-width: 640px;
   }
 
-  .bebe__frase {
-    margin: 0 auto;
-    max-width: 52ch;
-    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
-    line-height: 1.7;
-    color: var(--creme-2, var(--creme));
-    text-wrap: balance;
-  }
-
-  .bebe__frase em {
-    font-family: 'Bodoni Moda', Georgia, serif;
-    font-style: italic;
-    font-weight: 700;
-    font-size: 1.15em;
-    color: var(--ouro);
-  }
-
   @media (min-width: 880px) {
     .bebe {
       flex-direction: row;
@@ -818,10 +796,6 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
 
     .bebe__texto {
       max-width: 480px;
-    }
-
-    .bebe__frase {
-      margin: 0;
     }
 
     .bebe .titulo-secao {
