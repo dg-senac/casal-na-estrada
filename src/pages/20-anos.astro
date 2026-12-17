@@ -102,6 +102,26 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
       </div>
     </section>
 
+    <section class="bebe" aria-labelledby="t-bebe">
+      <div class="bebe__moldura">
+        <img
+          src={url('/media/20-anos/bebe.jpg')}
+          alt="Douglas Gabriel aos 8 meses, de boné amarelo, sentado em uma cesta de vime e sorrindo"
+          width="1131"
+          height="1600"
+          loading="lazy"
+        />
+      </div>
+      <div class="bebe__texto">
+        <h2 id="t-bebe" class="titulo-secao">O começo de tudo</h2>
+        <p class="bebe__frase">
+          Antes das viagens, das mudanças e das selfies — a imagem do que
+          vocês dois fizeram juntos:
+          <em>me darem a vida</em>. ❤️
+        </p>
+      </div>
+    </section>
+
     <section class="galeria" aria-labelledby="t-galeria">
       <h2 id="t-galeria" class="titulo-secao">Nossa história em fotos</h2>
       <p class="galeria__nota">{fotos.length} momentos, em ordem — do começo até hoje. Clique para ampliar.</p>
@@ -719,6 +739,94 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
   .foto:focus-visible {
     outline: 2px solid var(--ouro);
     outline-offset: 3px;
+  }
+
+  /* ------------------------------------------------------ destaque bebê */
+  .bebe {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(1.2rem, 3.5vw, 2.4rem);
+    padding: clamp(1.5rem, 5vh, 3rem) 1.2rem clamp(2rem, 6vh, 3.5rem);
+    text-align: center;
+    background:
+      radial-gradient(110% 80% at 50% 0%, rgba(231, 183, 106, 0.14), transparent 62%);
+  }
+
+  .bebe__moldura {
+    position: relative;
+    padding: clamp(0.6rem, 1.6vw, 1rem);
+    background: linear-gradient(160deg, #fdf6ea, #f3e3cf);
+    border-radius: 8px;
+    box-shadow:
+      0 30px 70px rgba(0, 0, 0, 0.55),
+      0 6px 18px rgba(0, 0, 0, 0.4),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    transform: rotate(-1.1deg);
+    max-width: min(430px, 84vw);
+  }
+
+  .bebe__moldura::before {
+    content: '';
+    position: absolute;
+    inset: clamp(0.6rem, 1.6vw, 1rem);
+    border: 1px solid rgba(43, 15, 21, 0.25);
+    border-radius: 4px;
+    pointer-events: none;
+  }
+
+  .bebe__moldura img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+
+  .bebe__texto {
+    max-width: 640px;
+  }
+
+  .bebe__frase {
+    margin: 0 auto;
+    max-width: 52ch;
+    font-size: clamp(1.05rem, 2.4vw, 1.3rem);
+    line-height: 1.7;
+    color: var(--creme-2, var(--creme));
+    text-wrap: balance;
+  }
+
+  .bebe__frase em {
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 1.15em;
+    color: var(--ouro);
+  }
+
+  @media (min-width: 880px) {
+    .bebe {
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      text-align: left;
+      gap: clamp(2rem, 5vw, 3.5rem);
+    }
+
+    .bebe__moldura {
+      max-width: min(400px, 38vw);
+    }
+
+    .bebe__texto {
+      max-width: 480px;
+    }
+
+    .bebe__frase {
+      margin: 0;
+    }
+
+    .bebe .titulo-secao {
+      text-align: left;
+    }
   }
 
   /* --------------------------------------------------------- palavras */
