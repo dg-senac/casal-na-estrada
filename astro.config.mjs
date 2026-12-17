@@ -31,7 +31,7 @@ export default defineConfig({
     defaultStrategy: 'hover',
   },
   // O painel não entra no sitemap: ele não aparece em busca nenhuma.
-  integrations: [sitemap({ filter: (pagina) => !pagina.includes('/admin') && !new URL(pagina).pathname.endsWith('.ics') })],
+  integrations: [sitemap({ filter: (pagina) => !pagina.includes('/admin') && !pagina.includes('/20-anos') && !new URL(pagina).pathname.endsWith('.ics') })],
   build: { inlineStylesheets: 'auto' },
   // Em produção o site é estático; estas opções só afetam o servidor de
   // desenvolvimento (para funcionar atrás de um proxy/preview).
