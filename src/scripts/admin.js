@@ -890,11 +890,11 @@ function prepararVideo(bloco) {
  * <button data-aba="aniversario"> no painel() e o desvio no clique das abas.
  */
 const VIDEO_ANIV_CAMINHO = 'v1/20202020-2020-4200-a200-202020202020.mp4';
-/* O corte de verdade é do Supabase Storage: 50.000.000 bytes (50 MB) no plano
-   gratuito. O Windows arredonda "48,0 MB" em MiB — um vídeo mostrado como
-   "48 MB" passa de 50.000.000 bytes e é recusado com "The object exceeded the
-   maximum allowed size". O bucket pode ter teto menor ainda (o menor vale). */
-const LIMITE_SUPABASE_BYTES = 50_000_000;
+/* O corte que vale é do BUCKET midia-rascunhos: file_size_limit =
+   20.971.520 bytes (20 MiB), definido na migração video_mp4_privado —
+   menor que o teto global de 50 MB do plano gratuito, e o menor vale.
+   "The object exceeded the maximum allowed size" = passou desse número. */
+const LIMITE_SUPABASE_BYTES = 20_971_520;
 const LIMITE_VIDEO_ANIV = 60 * 1024 * 1024;
 
 async function videoAniversarioValido(arquivo) {
@@ -905,7 +905,7 @@ async function videoAniversarioValido(arquivo) {
   const mb = (arquivo.size / (1024 * 1024)).toFixed(1);
   if (arquivo.size >= LIMITE_SUPABASE_BYTES) {
     throw new Error(
-      `Este arquivo tem ${mb} MB — ${arquivo.size.toLocaleString('pt-BR')} bytes. O Supabase recusa tudo acima de 50.000.000 bytes (≈47,7 MB no Windows). Comprima até ~45 MB (CapCut, HandBrake ou WhatsApp) e envie de novo.`
+      `Este arquivo tem ${mb} MB — ${arquivo.size.toLocaleString('pt-BR')} bytes. O bucket do Supabase corta em 20.971.520 bytes (20 MB). Comprima para menos de 19 MB (CapCut, HandBrake ou WhatsApp) e envie de novo.`
     );
   }
   if (arquivo.size > LIMITE_VIDEO_ANIV) throw new Error(`Arquivo grande demais (${mb} MB).`);
@@ -921,10 +921,10 @@ function painelAniversario() {
   destino.innerHTML = `
     <div class="pn-secao">
       <h2>Vídeo dos20 anos <em>(aba temporária)</em></h2>
-      <p class="pn-dica">Escolha o MP4 da surpresa — deixe-o com <b>menos de 45 MB</b> para garantir (o Supabase free corta em 50.000.000 de bytes, e o Windows mostra esse valor como ~47,7 MB). O arquivo vai para o espaço fixo da página <b>/20-anos</b>. Depois do envio, clique em <b>Publicar agora</b> no topo para o vídeo entrar no ar. Quando estiver no ar, peça para remover esta aba: o vídeo continua no site, sem tirar o clima de lugar nenhum.</p>
+      <p class="pn-dica">Escolha o MP4 da surpresa — menos de <b>20 MB</b>: o bucket do Supabase corta em 20.971.520 bytes (o Windows mostra isso como ~20,0 MB; deixe abaixo de 19 MB para garantir). O arquivo vai para o espaço fixo da página <b>/20-anos</b>. Depois do envio, clique em <b>Publicar agora</b> no topo. Se o vídeo não tocar depois de publicado, avise — há uma trava de publicação no servidor que a gente resolve junto. Quando tudo estiver no ar, peça para remover esta aba.</p>
       <div data-upload-video>
         <video controls preload="none" playsinline hidden aria-label="Prévia do vídeo do aniversário"></video>
-        <label>Selecionar vídeo MP4 (até ~45 MB)<input type="file" accept="video/mp4,.mp4" data-aniv-input /></label>
+        <label>Selecionar vídeo MP4 (até 19 MB)<input type="file" accept="video/mp4,.mp4" data-aniv-input /></label>
         <p role="status" data-aniv-status>Escolha o arquivo para enviar.</p>
       </div>
     </div>`;
@@ -976,7 +976,7 @@ function painelAniversario() {
         const recusaTamanho =
           erro?.statusCode === '413' || /exceeded the maximum allowed size|payload too large/i.test(msg);
         status.textContent = recusaTamanho
-          ? `O Supabase recusou o envio: “${msg}” (arquivo: ${erro.mb ?? '?'} MB). O plano gratuito corta em 50 MB por arquivo — e o bucket midia-rascunhos pode ter um teto menor (o menor vale). Comprima para menos de 45 MB e reenvie; se continuar recusando, o limite está no bucket: Supabase → Storage → midia-rascunhos.`
+          ? `O Supabase recusou o envio: “${msg}” (arquivo: ${erro.mb ?? '?'} MB). O bucket midia-rascunhos corta em 20.971.520 bytes (20 MB). Comprima para menos de 19 MB e reenvie.`
           : msg;
       }
     } finally {
