@@ -1,0 +1,816 @@
+---
+/**
+ * Área temporária de aniversário de casamento (17/12/2026) — Cieri & Milla.
+ *
+ * TEMPORÁRIA por decisão do usuário: fica no ar até ele mandar remover.
+ * NÃO há remoção automática agendada — apagar este arquivo (e /public/media/20-anos)
+ * é o único passo, quando ele pedir.
+ *
+ * A página nasce travada e abre sozinha em 17/12/2026 00:00 (Recife, UTC-3).
+ * Pré-visualização antes da data: acrescente ?ver=1 na URL.
+ * Vídeo: coloque o arquivo em public/media/20-anos/video.mp4 e recompile.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+import '@fontsource/bodoni-moda/400.css';
+import '@fontsource/bodoni-moda/500.css';
+import '@fontsource/bodoni-moda/700.css';
+
+const dirFotos = path.join(process.cwd(), 'public/media/20-anos/fotos');
+const fotos = fs.readdirSync(dirFotos).filter((f) => f.endsWith('.jpg')).sort();
+const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/video.mp4'));
+---
+
+<Base
+  title="20 anos de Cieri & Milla"
+  description="Vinte anos de casamento de Cieri e Milla — fotos, música e uma surpresa feita com amor."
+  image="/media/casal-cieri-milla.jpg"
+  noindex
+>
+  <script is:inline>
+    /* Trava a área até 17/12/2026 00:00 (Recife). ?ver=1 libera a pré-visualização. */
+    (function () {
+      var alvo = new Date('2026-12-17T00:00:00-03:00').getTime();
+      var ver = /[?&]ver=1(?:&|$)/.test(location.search);
+      if (!ver && Date.now() < alvo) {
+        document.documentElement.setAttribute('data-travado', '');
+      }
+    })();
+  </script>
+
+  <div class="area-20">
+    <!-- Portão: contagem regressiva antes de 17/12 -->
+    <div class="portao" data-portao>
+      <div class="portao__cartao">
+        <span class="portao__coracao" aria-hidden="true">❤</span>
+        <p class="portao__kicker">Uma surpresa especial está guardada aqui</p>
+        <p class="portao__titulo">Abre dia <strong>17 de dezembro</strong></p>
+        <p class="portao__contagem" data-contagem aria-live="polite"></p>
+        <p class="portao__dica">…depois é só chegar e se emocionar 💕</p>
+      </div>
+    </div>
+
+    <header class="abertura">
+      <p class="abertura__data">17 de dezembro de 2026</p>
+      <p class="abertura__selo" aria-hidden="true">♪ ♥ ♪</p>
+      <h1 class="abertura__titulo">20 anos <span>de casamento</span></h1>
+      <p class="abertura__nomes">Cieri <em>&</em> Milla</p>
+      <p class="abertura__chapeu">
+        Vinte anos de amor, parceria e muitos quilômetros juntos.
+        <span class="moto" title="e a estrada continua">🏍️</span>
+      </p>
+    </header>
+
+    <section class="surpresa" aria-labelledby="t-surpresa">
+      <h2 id="t-surpresa" class="titulo-secao">Tem uma surpresa esperando</h2>
+      <p class="surpresa__dica">Aperte e segure o botão até o coração encher. Solte antes da hora e ele desiste, hein 😉</p>
+
+      <div class="surpresa__palco">
+        <button
+          type="button"
+          class="segurar"
+          data-segurar
+          data-chime={url('/media/20-anos/revelar.mp3')}
+          style="--p: 0"
+        >
+          <span class="segurar__anel" aria-hidden="true"></span>
+          <span class="segurar__miolo">
+            <span class="segurar__coracao" aria-hidden="true">❤</span>
+            <span class="segurar__texto">aperte e segure</span>
+          </span>
+        </button>
+
+        <div class="video" data-video-caixa hidden>
+          {
+            temVideo ? (
+              <video
+                data-video-el
+                controls
+                playsinline
+                preload="metadata"
+                src={url('/media/20-anos/video.mp4')}
+              />
+            ) : (
+              <div class="video__espera" data-video-aviso>
+                <span aria-hidden="true">🎬</span>
+                <p>O vídeo está chegando… 💕</p>
+              </div>
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="galeria" aria-labelledby="t-galeria">
+      <h2 id="t-galeria" class="titulo-secao">Nossa história em fotos</h2>
+      <p class="galeria__nota">{fotos.length} momentos, em ordem — do começo até hoje. Clique para ampliar.</p>
+      <div class="grade">
+        {
+          fotos.map((f, i) => (
+            <button
+              type="button"
+              class="foto"
+              data-ampliar
+              aria-label={`Ampliar foto ${i + 1} de ${fotos.length}`}
+            >
+              <img
+                src={url(`/media/20-anos/fotos/${f}`)}
+                alt={`Foto ${i + 1} de ${fotos.length} da história de Cieri e Milla`}
+                loading={i < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            </button>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="fecha">
+      <p class="fecha__coracao" aria-hidden="true">❤</p>
+      <h2 class="fecha__titulo">Feliz 20 anos, Cieri &amp; Milla!</h2>
+      <p class="fecha__texto">
+        Que venham mais anos, mais viagens e mais histórias juntos —
+        a estrada é longa, mas é muito melhor lado a lado.
+        <span class="moto" aria-hidden="true">🏍️</span>
+      </p>
+      <p class="fecha__assinatura">Feito com amor, para vocês 💕</p>
+    </section>
+
+    <button
+      type="button"
+      class="musica-btn"
+      data-btn-musica
+      aria-pressed="false"
+      aria-label="Tocar ou pausar a música de fundo"
+    >
+      <span aria-hidden="true">🎵</span>
+    </button>
+    <audio data-musica loop preload="none" src={url('/media/20-anos/musica.mp3')}></audio>
+  </div>
+
+  <script>
+    /* Contagem regressiva do portão (só enquanto estiver travado). */
+    const cont = document.querySelector<HTMLElement>('[data-contagem]');
+    if (cont && document.documentElement.hasAttribute('data-travado')) {
+      const alvo = new Date('2026-12-17T00:00:00-03:00').getTime();
+      const tick = () => {
+        const falta = alvo - Date.now();
+        if (falta <= 0) {
+          document.documentElement.removeAttribute('data-travado');
+          cont.textContent = 'Abrindo…';
+          return;
+        }
+        const d = Math.floor(falta / 864e5);
+        const h = Math.floor(falta / 36e5) % 24;
+        const m = Math.floor(falta / 6e4) % 60;
+        cont.textContent = `faltam ${d} dia${d !== 1 ? 's' : ''}, ${h}h e ${m}min`;
+      };
+      tick();
+      setInterval(tick, 30_000);
+    }
+
+    /* Música de fundo: começa quando a surpresa é revelada (gesto do usuário),
+       e o botão flutuante liga/desliga quando quiser. */
+    const audio = document.querySelector<HTMLAudioElement>('[data-musica]');
+    const btnMusica = document.querySelector<HTMLButtonElement>('[data-btn-musica]');
+    let musicaDesejada = false;
+
+    const refletir = () => {
+      if (btnMusica) btnMusica.setAttribute('aria-pressed', String(musicaDesejada));
+      if (btnMusica) btnMusica.classList.toggle('ligada', musicaDesejada);
+    };
+    const tocarMusica = () => {
+      if (!audio) return;
+      musicaDesejada = true;
+      audio.volume = 0.55;
+      audio.play().catch(() => {});
+      refletir();
+    };
+    const pausarMusica = () => {
+      if (!audio) return;
+      musicaDesejada = false;
+      audio.pause();
+      refletir();
+    };
+    btnMusica?.addEventListener('click', () => {
+      if (musicaDesejada) pausarMusica();
+      else tocarMusica();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!audio) return;
+      if (document.hidden) audio.pause();
+      else if (musicaDesejada) audio.play().catch(() => {});
+    });
+
+    /* Aperte-e-segura para revelar o vídeo. */
+    const btn = document.querySelector<HTMLButtonElement>('[data-segurar]');
+    const caixa = document.querySelector<HTMLElement>('[data-video-caixa]');
+    const video = document.querySelector<HTMLVideoElement>('[data-video-el]');
+
+    if (btn && caixa) {
+      const DURACAO = 1500;
+      let raf = 0;
+      let t0 = 0;
+      let revelado = false;
+      let voltando = 0;
+
+      const setP = (v: number) => btn.style.setProperty('--p', Math.max(0, Math.min(1, v)).toFixed(4));
+
+      const revelar = () => {
+        revelado = true;
+        setP(1);
+        btn.classList.add('revelado');
+        btn.querySelector('.segurar__texto')!.textContent = 'abriu!';
+        caixa.hidden = false;
+        const chime = new Audio(btn.dataset.chime || '');
+        chime.volume = 0.7;
+        chime.play().catch(() => {});
+        if (!musicaDesejada) tocarMusica();
+        caixa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+
+      const passo = (agora: number) => {
+        const p = (agora - t0) / DURACAO;
+        setP(p);
+        if (p >= 1) {
+          raf = 0;
+          revelar();
+        } else raf = requestAnimationFrame(passo);
+      };
+
+      const iniciar = () => {
+        if (revelado || raf) return;
+        cancelAnimationFrame(voltando);
+        t0 = performance.now();
+        raf = requestAnimationFrame(passo);
+      };
+
+      const soltar = () => {
+        if (revelado || !raf) return;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        const de = parseFloat(getComputedStyle(btn).getPropertyValue('--p')) || 0;
+        if (de <= 0.02) {
+          setP(0);
+          return;
+        }
+        const inicio = performance.now();
+        const volta = (agora: number) => {
+          const k = Math.min(1, (agora - inicio) / 240);
+          setP(de * (1 - k));
+          if (k < 1) voltando = requestAnimationFrame(volta);
+        };
+        voltando = requestAnimationFrame(volta);
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        btn.focus();
+        iniciar();
+      });
+      window.addEventListener('pointerup', soltar);
+      window.addEventListener('pointercancel', soltar);
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          iniciar();
+        }
+      });
+      btn.addEventListener('keyup', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') soltar();
+      });
+
+      video?.addEventListener('error', () => {
+        if (video) video.hidden = true;
+        const av = document.querySelector<HTMLElement>('[data-video-aviso]');
+        if (av) av.hidden = false;
+        else {
+          const div = document.createElement('div');
+          div.className = 'video__espera';
+          div.setAttribute('data-video-aviso', '');
+          div.innerHTML = '<span aria-hidden="true">🎬</span><p>O vídeo está chegando… 💕</p>';
+          caixa.append(div);
+        }
+      });
+
+      /* O vídeo e a música dividem o palco: um toca, o outro espera. */
+      video?.addEventListener('play', () => {
+        if (audio && !audio.paused) {
+          audio.pause();
+          if (btnMusica) btnMusica.setAttribute('aria-pressed', 'false');
+        }
+      });
+      const retomarMusica = () => {
+        if (audio && musicaDesejada && audio.paused) {
+          audio.play().catch(() => {});
+          if (btnMusica) btnMusica.setAttribute('aria-pressed', 'true');
+        }
+      };
+      video?.addEventListener('pause', retomarMusica);
+      video?.addEventListener('ended', retomarMusica);
+    }
+  </script>
+</Base>
+
+<style is:global>
+  /* Fora do escopo do Astro: o portão precisa existir mesmo antes do JS. */
+  html[data-travado] .area-20 > :not(.portao) {
+    display: none !important;
+  }
+  html[data-travado] .area-20 .portao {
+    display: grid !important;
+  }
+</style>
+
+<style>
+  .area-20 {
+    /* Paleta romântica própria — o resto do site continua no couro da estrada. */
+    --vinho: #2b0f15;
+    --vinho-2: #45192459;
+    --rosa: #ff9db0;
+    --rosa-forte: #ff7d95;
+    --ouro: #e7b76a;
+    --creme: #fdf1ec;
+    --creme-2: rgba(253, 241, 236, 0.74);
+    --creme-3: rgba(253, 241, 236, 0.5);
+
+    position: relative;
+    background:
+      radial-gradient(1100px 560px at 50% -8%, rgba(255, 157, 176, 0.16), transparent 70%),
+      radial-gradient(900px 500px at 85% 30%, rgba(231, 183, 106, 0.08), transparent 70%),
+      linear-gradient(180deg, #3a1620 0%, var(--vinho) 55%, #240c11 100%);
+    color: var(--creme);
+    font-family: var(--sans, 'Barlow', system-ui, sans-serif);
+    overflow: hidden;
+  }
+
+  /* ---------------------------------------------------------- portão */
+  .portao {
+    display: none;
+    min-height: 72vh;
+    place-items: center;
+    padding: clamp(2.5rem, 8vh, 6rem) 1.2rem;
+    text-align: center;
+  }
+
+  .portao__cartao {
+    max-width: 34rem;
+    padding: clamp(2rem, 6vw, 3.2rem) clamp(1.4rem, 5vw, 2.6rem);
+    border: 1px solid rgba(253, 241, 236, 0.16);
+    border-radius: 22px;
+    background: rgba(253, 241, 236, 0.05);
+    backdrop-filter: blur(3px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  }
+
+  .portao__coracao {
+    display: inline-block;
+    font-size: 2.6rem;
+    color: var(--rosa-forte);
+    animation: bater 1.6s ease-in-out infinite;
+  }
+
+  .portao__kicker {
+    margin: 0.9rem 0 0.4rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--creme-3);
+  }
+
+  .portao__titulo {
+    margin: 0;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-size: clamp(1.7rem, 5vw, 2.4rem);
+    line-height: 1.2;
+  }
+
+  .portao__titulo strong {
+    color: var(--rosa);
+    font-weight: 700;
+  }
+
+  .portao__contagem {
+    margin: 1rem 0 0.3rem;
+    font-size: 1.06rem;
+    letter-spacing: 0.04em;
+    color: var(--ouro);
+    font-variant-numeric: tabular-nums;
+    min-height: 1.4em;
+  }
+
+  .portao__dica {
+    margin: 0.4rem 0 0;
+    color: var(--creme-3);
+    font-size: 0.95rem;
+  }
+
+  /* -------------------------------------------------------- abertura */
+  .abertura {
+    position: relative;
+    padding: clamp(3rem, 10vh, 6.5rem) 1.2rem clamp(2rem, 5vh, 3.5rem);
+    text-align: center;
+  }
+
+  .abertura__data {
+    margin: 0 0 1.1rem;
+    font-size: 0.76rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ouro);
+  }
+
+  .abertura__selo {
+    margin: 0 0 0.6rem;
+    color: rgba(255, 157, 176, 0.65);
+    letter-spacing: 0.5em;
+    font-size: 0.85rem;
+  }
+
+  .abertura__titulo {
+    margin: 0;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-size: clamp(2.7rem, 9vw, 5.2rem);
+    line-height: 1.02;
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  .abertura__titulo span {
+    display: block;
+    font-weight: 400;
+    font-style: italic;
+    font-size: 0.52em;
+    color: var(--rosa);
+    margin-top: 0.35em;
+  }
+
+  .abertura__nomes {
+    margin: 1.3rem 0 0;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-size: clamp(1.5rem, 4.6vw, 2.3rem);
+    letter-spacing: 0.06em;
+    color: var(--creme);
+  }
+
+  .abertura__nomes em {
+    font-style: italic;
+    color: var(--ouro);
+    padding: 0 0.35em;
+  }
+
+  .abertura__chapeu {
+    margin: 1.1rem auto 0;
+    max-width: 30rem;
+    color: var(--creme-2);
+    font-size: clamp(1rem, 2.4vw, 1.12rem);
+    line-height: 1.55;
+  }
+
+  .moto {
+    display: inline-block;
+    margin-left: 0.25em;
+    transform: translateY(2px);
+  }
+
+  /* -------------------------------------------------------- títulos */
+  .titulo-secao {
+    margin: 0 0 0.6rem;
+    text-align: center;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-size: clamp(1.6rem, 4.6vw, 2.3rem);
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .titulo-secao::after {
+    content: '♥';
+    display: block;
+    margin-top: 0.45em;
+    font-size: 0.7em;
+    color: var(--rosa-forte);
+    opacity: 0.85;
+  }
+
+  /* -------------------------------------------------------- surpresa */
+  .surpresa {
+    padding: clamp(1.5rem, 5vh, 3rem) 1.2rem clamp(2.5rem, 7vh, 4.5rem);
+    text-align: center;
+  }
+
+  .surpresa__dica {
+    margin: 0 auto 2rem;
+    max-width: 30rem;
+    color: var(--creme-3);
+    font-size: 0.98rem;
+    line-height: 1.5;
+  }
+
+  .surpresa__palco {
+    display: grid;
+    place-items: center;
+    gap: 1.6rem;
+    min-height: 170px;
+  }
+
+  .segurar {
+    --p: 0;
+    position: relative;
+    width: clamp(148px, 38vw, 176px);
+    aspect-ratio: 1;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(253, 241, 236, 0.06);
+    color: var(--creme);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease, background 0.3s ease;
+  }
+
+  .segurar:hover {
+    background: rgba(253, 241, 236, 0.1);
+  }
+
+  .segurar:active {
+    transform: scale(0.97);
+  }
+
+  .segurar:focus-visible {
+    outline: 2px solid var(--ouro);
+    outline-offset: 4px;
+  }
+
+  .segurar__anel {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(
+      from -90deg,
+      var(--rosa-forte) calc(var(--p) * 360deg),
+      rgba(253, 241, 236, 0.16) calc(var(--p) * 360deg)
+    );
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 8px));
+  }
+
+  .segurar__miolo {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    gap: 0.45rem;
+    height: 100%;
+    align-content: center;
+  }
+
+  .segurar__coracao {
+    font-size: clamp(2.3rem, 8vw, 2.8rem);
+    line-height: 1;
+    filter: drop-shadow(0 4px 14px rgba(255, 125, 149, 0.45));
+    transition: transform 0.2s ease;
+  }
+
+  .segurar:hover .segurar__coracao {
+    transform: scale(1.08);
+  }
+
+  .segurar__texto {
+    font-size: 0.72rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--creme-3);
+  }
+
+  .segurar.revelado {
+    cursor: default;
+    background: rgba(255, 157, 176, 0.14);
+  }
+
+  .segurar.revelado .segurar__texto {
+    color: var(--rosa);
+  }
+
+  .video {
+    width: min(760px, 100%);
+  }
+
+  .video[hidden] {
+    display: none;
+  }
+
+  .video :global(video) {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid rgba(253, 241, 236, 0.2);
+    background: #000;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  }
+
+  .video__espera {
+    display: grid;
+    place-items: center;
+    gap: 0.4rem;
+    min-height: 220px;
+    padding: 2rem 1.2rem;
+    border: 1px dashed rgba(253, 241, 236, 0.3);
+    border-radius: 16px;
+    background: rgba(253, 241, 236, 0.04);
+    color: var(--creme-2);
+  }
+
+  .video__espera span {
+    font-size: 2rem;
+  }
+
+  .video__espera p {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  /* --------------------------------------------------------- galeria */
+  .galeria {
+    padding: clamp(1.5rem, 5vh, 3rem) clamp(0.9rem, 3vw, 2rem) clamp(3rem, 8vh, 5rem);
+  }
+
+  .galeria__nota {
+    margin: 0 auto 1.8rem;
+    text-align: center;
+    color: var(--creme-3);
+    font-size: 0.95rem;
+    max-width: 34rem;
+  }
+
+  .grade {
+    columns: 2;
+    column-gap: 0.7rem;
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+
+  @media (min-width: 720px) {
+    .grade {
+      columns: 3;
+      column-gap: 0.9rem;
+    }
+  }
+
+  @media (min-width: 1040px) {
+    .grade {
+      columns: 4;
+    }
+  }
+
+  .foto {
+    break-inside: avoid;
+    margin: 0 0 0.7rem;
+    padding: 0;
+    border: 1px solid rgba(253, 241, 236, 0.14);
+    border-radius: 12px;
+    overflow: hidden;
+    background: rgba(253, 241, 236, 0.05);
+    cursor: zoom-in;
+    display: block;
+    width: 100%;
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .foto img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 0.4s ease;
+  }
+
+  .foto:hover {
+    border-color: rgba(255, 157, 176, 0.55);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+    transform: translateY(-2px);
+  }
+
+  .foto:hover img {
+    transform: scale(1.03);
+  }
+
+  .foto:focus-visible {
+    outline: 2px solid var(--ouro);
+    outline-offset: 3px;
+  }
+
+  /* ----------------------------------------------------------- fecha */
+  .fecha {
+    position: relative;
+    padding: clamp(2.5rem, 8vh, 5rem) 1.2rem clamp(3.5rem, 10vh, 6rem);
+    text-align: center;
+    background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.22));
+  }
+
+  .fecha__coracao {
+    margin: 0;
+    color: var(--rosa-forte);
+    font-size: 1.7rem;
+    animation: bater 1.6s ease-in-out infinite;
+  }
+
+  .fecha__titulo {
+    margin: 0.7rem 0 0;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-size: clamp(1.8rem, 5.5vw, 2.8rem);
+    font-weight: 500;
+    text-wrap: balance;
+  }
+
+  .fecha__texto {
+    margin: 1rem auto 0;
+    max-width: 32rem;
+    color: var(--creme-2);
+    line-height: 1.6;
+    font-size: clamp(1rem, 2.4vw, 1.1rem);
+  }
+
+  .fecha__assinatura {
+    margin: 1.6rem 0 0;
+    color: var(--ouro);
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+  }
+
+  /* -------------------------------------------------------- música */
+  .musica-btn {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 500;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 1px solid rgba(253, 241, 236, 0.3);
+    background: rgba(43, 15, 21, 0.88);
+    color: var(--creme);
+    font-size: 1.25rem;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s ease, background 0.3s ease, border-color 0.3s ease;
+    backdrop-filter: blur(4px);
+  }
+
+  .musica-btn:hover {
+    transform: scale(1.08);
+    border-color: var(--rosa);
+  }
+
+  .musica-btn.ligada {
+    background: rgba(255, 125, 149, 0.22);
+    border-color: var(--rosa);
+    animation: girar 6s linear infinite;
+  }
+
+  .musica-btn:focus-visible {
+    outline: 2px solid var(--ouro);
+    outline-offset: 3px;
+  }
+
+  @keyframes bater {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(1.14);
+    }
+    45% {
+      transform: scale(1);
+    }
+    60% {
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes girar {
+    from {
+      rotate: 0deg;
+    }
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portao__coracao,
+    .fecha__coracao,
+    .musica-btn.ligada {
+      animation: none;
+    }
+    .foto,
+    .foto img,
+    .segurar {
+      transition: none;
+    }
+  }
+</style>
