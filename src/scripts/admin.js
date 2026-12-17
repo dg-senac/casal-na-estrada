@@ -515,6 +515,9 @@ function telaPainel() {
             s === secaoAtual
           }">${SECOES[s].aba}</button>`
       ).join('')}
+      <button class="pn-aba" type="button" data-aba="aniversario" aria-current="${
+        secaoAtual === 'aniversario'
+      }" title="Aba temporária do aniversário">20 anos</button>
     </nav>
     <div class="pn-faixa" id="pn-faixa"></div>
     <main class="pn-area" id="pn-area"></main>
@@ -570,7 +573,8 @@ function telaPainel() {
     document.querySelectorAll('.pn-aba').forEach((b) => {
       b.setAttribute('aria-current', String(b.dataset.aba === secaoAtual));
     });
-    lista();
+    if (secaoAtual === 'aniversario') painelAniversario(); // TEMPORÁRIO: aba do aniversário
+    else lista();
   });
 
   lista();
@@ -874,6 +878,98 @@ function prepararVideo(bloco) {
       if(error)throw new Error(`Falha ao enviar vídeo: ${error.message}`);
       return urlFotoPrivada(ENDERECO, caminho);
     },
+  });
+}
+
+/* ------------------------------------------- aba temporária:20 anos (aniversário)
+ * Pedido do casal (dez/2026): enviar o vídeo do aniversário pelo painel e
+ * concluir com o botão "Publicar agora" do topo. O MP4 vai para o caminho fixo
+ * que a página /20-anos lê (servido pelo worker /midia-protegida) — por isso o
+ * vídeo continua no ar mesmo depois que esta aba for removida.
+ * REMOVER quando o vídeo estiver no ar, a pedido do casal: este bloco, o
+ * <button data-aba="aniversario"> no painel() e o desvio no clique das abas.
+ */
+const VIDEO_ANIV_CAMINHO = 'v1/20202020-2020-4200-a200-202020202020.mp4';
+const LIMITE_VIDEO_ANIV = 48 * 1024 * 1024;
+
+async function videoAniversarioValido(arquivo) {
+  if (!arquivo || !/\.mp4$/i.test(arquivo.name || '') || !['', 'video/mp4'].includes(arquivo.type)) {
+    throw new Error('Selecione um arquivo .mp4.');
+  }
+  if (arquivo.size < 16 || arquivo.size > LIMITE_VIDEO_ANIV) {
+    const mb = (arquivo.size / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      arquivo.size > LIMITE_VIDEO_ANIV
+        ? `O vídeo tem ${mb} MB — o limite é48 MB. Comprima o arquivo (CapCut, HandBrake ou WhatsApp) e envie de novo.`
+        : 'O vídeo não pode estar vazio.'
+    );
+  }
+  const bytes = new Uint8Array(await arquivo.slice(0, 64).arrayBuffer());
+  const texto = new TextDecoder('ascii').decode(bytes);
+  if (texto.slice(4, 8) !== 'ftyp' || !/(isom|iso[2-9]|mp4[12]|avc1|M4V |dash)/.test(texto.slice(8))) {
+    throw new Error('O arquivo não parece um MP4 compatível. Exporte em MP4 (H.264/AAC).');
+  }
+}
+
+function painelAniversario() {
+  const destino = area();
+  destino.innerHTML = `
+    <div class="pn-secao">
+      <h2>Vídeo dos20 anos <em>(aba temporária)</em></h2>
+      <p class="pn-dica">Escolha o MP4 da surpresa — até 48 MB. O arquivo vai para o espaço fixo da página <b>/20-anos</b>. Depois do envio, clique em <b>Publicar agora</b> no topo para o vídeo entrar no ar. Quando estiver no ar, peça para remover esta aba: o vídeo continua no site, sem tirar o clima de lugar nenhum.</p>
+      <div data-upload-video>
+        <video controls preload="none" playsinline hidden aria-label="Prévia do vídeo do aniversário"></video>
+        <label>Selecionar vídeo MP4 (até 48 MB)<input type="file" accept="video/mp4,.mp4" data-aniv-input /></label>
+        <p role="status" data-aniv-status>Escolha o arquivo para enviar.</p>
+      </div>
+    </div>`;
+
+  const entrada = destino.querySelector('[data-aniv-input]');
+  const status = destino.querySelector('[data-aniv-status]');
+  const previa = destino.querySelector('video');
+  const nome = VIDEO_ANIV_CAMINHO.split('/')[1];
+
+  // Estado anterior: se o caminho fixo já recebeu um vídeo, avisa antes do envio.
+  supabase.storage
+    .from(BUCKET_RASCUNHOS)
+    .list('v1', { search: nome })
+    .then((res) => {
+      if (!status?.isConnected) return;
+      if (Array.isArray(res.data) && res.data.some((item) => item.name === nome)) {
+        status.textContent = 'Já existe um vídeo enviado aqui. Enviar outro arquivo substitui o atual.';
+      }
+    })
+    .catch(() => {});
+
+  entrada?.addEventListener('change', async () => {
+    const arquivo = entrada.files?.[0];
+    if (!arquivo || !status?.isConnected) return;
+    entrada.disabled = true;
+    try {
+      await videoAniversarioValido(arquivo);
+      status.textContent = 'Enviando o vídeo… aguarde antes de publicar.';
+      const { error } = await supabase.storage
+        .from(BUCKET_RASCUNHOS)
+        .upload(VIDEO_ANIV_CAMINHO, arquivo, { contentType: 'video/mp4', cacheControl: '0', upsert: true });
+      if (error) throw new Error(`Falha ao enviar: ${error.message}`);
+      const { data: blob, error: baixo } = await supabase.storage
+        .from(BUCKET_RASCUNHOS)
+        .download(VIDEO_ANIV_CAMINHO);
+      if (!baixo && blob && previa?.isConnected) {
+        if (previa.src.startsWith('blob:')) URL.revokeObjectURL(previa.src);
+        previa.src = URL.createObjectURL(blob);
+        previa.hidden = false;
+      }
+      status.textContent =
+        '✅ Vídeo enviado! Agora clique em Publicar agora no topo para concluir. Depois me avise que eu removo esta aba.';
+    } catch (erro) {
+      if (status?.isConnected) status.textContent = erro.message || 'Falha no envio. Tente de novo.';
+    } finally {
+      if (entrada.isConnected) {
+        entrada.disabled = false;
+        entrada.value = '';
+      }
+    }
   });
 }
 

@@ -8,7 +8,10 @@
  *
  * A página nasce travada e abre sozinha em 17/12/2026 00:00 (Recife, UTC-3).
  * Pré-visualização antes da data: acrescente ?ver=1 na URL.
- * Vídeo: coloque o arquivo em public/media/20-anos/video.mp4 e recompile.
+ * Vídeo: enviado pelo painel (aba temporária "20 anos") para o caminho fixo
+ * /midia-protegida/midia-rascunhos/v1/20202020-2020-4200-a200-202020202020.mp4 —
+ * o envio não depende de rebuild. Um video.mp4 local em public/media/20-anos/
+ * tem prioridade no preview.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +23,14 @@ import '@fontsource/bodoni-moda/700.css';
 
 const dirFotos = path.join(process.cwd(), 'public/media/20-anos/fotos');
 const fotos = fs.readdirSync(dirFotos).filter((f) => f.endsWith('.jpg')).sort();
-const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/video.mp4'));
+/* Slot do vídeo do aniversário: caminho fixo servido pelo worker /midia-protegida
+   (a aba temporária "20 anos" do painel envia o MP4 para este mesmo caminho).
+   Sem vídeo enviado, o próprio <video> dispara "error" e a página mostra o
+   aviso "está chegando" — o slot nunca fica vazio. */
+const VIDEO_ANIV =
+  '/midia-protegida/midia-rascunhos/v1/20202020-2020-4200-a200-202020202020.mp4';
+const videoLocal = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/video.mp4'));
+const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
 ---
 
 <Base
@@ -83,22 +93,11 @@ const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/vi
         </button>
 
         <div class="video" data-video-caixa hidden>
-          {
-            temVideo ? (
-              <video
-                data-video-el
-                controls
-                playsinline
-                preload="metadata"
-                src={url('/media/20-anos/video.mp4')}
-              />
-            ) : (
-              <div class="video__espera" data-video-aviso>
-                <span aria-hidden="true">🎬</span>
-                <p>O vídeo está chegando… 💕</p>
-              </div>
-            )
-          }
+          <video data-video-el controls playsinline preload="metadata" src={videoSrc} />
+          <div class="video__espera" data-video-aviso hidden>
+            <span aria-hidden="true">🎬</span>
+            <p>O vídeo está chegando… 💕</p>
+          </div>
         </div>
       </div>
     </section>
@@ -124,6 +123,23 @@ const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/vi
             </button>
           ))
         }
+      </div>
+    </section>
+
+    <section class="palavras" aria-labelledby="t-palavras">
+      <h2 id="t-palavras" class="titulo-secao">Palavras do Cieri para a Milla</h2>
+      <div class="palavras__carta">
+        <p class="palavras__amor">“Eu te amo.”</p>
+        <p>
+          Passar todo esse tempo junto com você é muito bom. Se eu pudesse, vivia
+          tudo outra vez — do primeiro dia até aqui, com você a meu lado em cada
+          quilômetro.
+        </p>
+        <p>
+          Vinte anos depois, a estrada ainda me chama — mas é porque é com você
+          que eu viajo. O resto, minha bem, é paisagem.
+        </p>
+        <p class="palavras__assinatura">— Cieri, 17 de dezembro de 2026</p>
       </div>
     </section>
 
@@ -627,6 +643,10 @@ const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/vi
     font-size: 2rem;
   }
 
+  .video__espera[hidden] {
+    display: none;
+  }
+
   .video__espera p {
     margin: 0;
     font-size: 1rem;
@@ -699,6 +719,50 @@ const temVideo = fs.existsSync(path.join(process.cwd(), 'public/media/20-anos/vi
   .foto:focus-visible {
     outline: 2px solid var(--ouro);
     outline-offset: 3px;
+  }
+
+  /* --------------------------------------------------------- palavras */
+  .palavras {
+    width: min(680px, 100%);
+    margin: 3.2rem auto 0;
+    padding: 0 1.2rem;
+    text-align: center;
+  }
+
+  .palavras__carta {
+    margin-top: 1.1rem;
+    padding: 1.9rem 1.5rem 1.7rem;
+    border: 1px solid rgba(231, 183, 106, 0.42);
+    border-radius: 18px;
+    background:
+      linear-gradient(180deg, rgba(255, 157, 176, 0.09), rgba(231, 183, 106, 0.05));
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  .palavras__carta p {
+    margin: 0.95rem auto;
+    max-width: 54ch;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--creme-2);
+  }
+
+  .palavras__amor {
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: clamp(1.75rem, 4.5vw, 2.4rem) !important;
+    line-height: 1.2 !important;
+    color: var(--rosa) !important;
+    text-wrap: balance;
+  }
+
+  .palavras__assinatura {
+    margin-top: 1.25rem !important;
+    font-family: 'Bodoni Moda', Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: var(--ouro) !important;
   }
 
   /* ----------------------------------------------------------- fecha */
