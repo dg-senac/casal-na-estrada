@@ -890,20 +890,25 @@ function prepararVideo(bloco) {
  * <button data-aba="aniversario"> no painel() e o desvio no clique das abas.
  */
 const VIDEO_ANIV_CAMINHO = 'v1/20202020-2020-4200-a200-202020202020.mp4';
-const LIMITE_VIDEO_ANIV = 48 * 1024 * 1024;
+/* O corte de verdade é do Supabase Storage: 50.000.000 bytes (50 MB) no plano
+   gratuito. O Windows arredonda "48,0 MB" em MiB — um vídeo mostrado como
+   "48 MB" passa de 50.000.000 bytes e é recusado com "The object exceeded the
+   maximum allowed size". O bucket pode ter teto menor ainda (o menor vale). */
+const LIMITE_SUPABASE_BYTES = 50_000_000;
+const LIMITE_VIDEO_ANIV = 60 * 1024 * 1024;
 
 async function videoAniversarioValido(arquivo) {
   if (!arquivo || !/\.mp4$/i.test(arquivo.name || '') || !['', 'video/mp4'].includes(arquivo.type)) {
     throw new Error('Selecione um arquivo .mp4.');
   }
-  if (arquivo.size < 16 || arquivo.size > LIMITE_VIDEO_ANIV) {
-    const mb = (arquivo.size / (1024 * 1024)).toFixed(1);
+  if (arquivo.size < 16) throw new Error('O vídeo não pode estar vazio.');
+  const mb = (arquivo.size / (1024 * 1024)).toFixed(1);
+  if (arquivo.size >= LIMITE_SUPABASE_BYTES) {
     throw new Error(
-      arquivo.size > LIMITE_VIDEO_ANIV
-        ? `O vídeo tem ${mb} MB — o limite é48 MB. Comprima o arquivo (CapCut, HandBrake ou WhatsApp) e envie de novo.`
-        : 'O vídeo não pode estar vazio.'
+      `Este arquivo tem ${mb} MB — ${arquivo.size.toLocaleString('pt-BR')} bytes. O Supabase recusa tudo acima de 50.000.000 bytes (≈47,7 MB no Windows). Comprima até ~45 MB (CapCut, HandBrake ou WhatsApp) e envie de novo.`
     );
   }
+  if (arquivo.size > LIMITE_VIDEO_ANIV) throw new Error(`Arquivo grande demais (${mb} MB).`);
   const bytes = new Uint8Array(await arquivo.slice(0, 64).arrayBuffer());
   const texto = new TextDecoder('ascii').decode(bytes);
   if (texto.slice(4, 8) !== 'ftyp' || !/(isom|iso[2-9]|mp4[12]|avc1|M4V |dash)/.test(texto.slice(8))) {
@@ -916,10 +921,10 @@ function painelAniversario() {
   destino.innerHTML = `
     <div class="pn-secao">
       <h2>Vídeo dos20 anos <em>(aba temporária)</em></h2>
-      <p class="pn-dica">Escolha o MP4 da surpresa — até 48 MB. O arquivo vai para o espaço fixo da página <b>/20-anos</b>. Depois do envio, clique em <b>Publicar agora</b> no topo para o vídeo entrar no ar. Quando estiver no ar, peça para remover esta aba: o vídeo continua no site, sem tirar o clima de lugar nenhum.</p>
+      <p class="pn-dica">Escolha o MP4 da surpresa — deixe-o com <b>menos de 45 MB</b> para garantir (o Supabase free corta em 50.000.000 de bytes, e o Windows mostra esse valor como ~47,7 MB). O arquivo vai para o espaço fixo da página <b>/20-anos</b>. Depois do envio, clique em <b>Publicar agora</b> no topo para o vídeo entrar no ar. Quando estiver no ar, peça para remover esta aba: o vídeo continua no site, sem tirar o clima de lugar nenhum.</p>
       <div data-upload-video>
         <video controls preload="none" playsinline hidden aria-label="Prévia do vídeo do aniversário"></video>
-        <label>Selecionar vídeo MP4 (até 48 MB)<input type="file" accept="video/mp4,.mp4" data-aniv-input /></label>
+        <label>Selecionar vídeo MP4 (até ~45 MB)<input type="file" accept="video/mp4,.mp4" data-aniv-input /></label>
         <p role="status" data-aniv-status>Escolha o arquivo para enviar.</p>
       </div>
     </div>`;
@@ -951,7 +956,10 @@ function painelAniversario() {
       const { error } = await supabase.storage
         .from(BUCKET_RASCUNHOS)
         .upload(VIDEO_ANIV_CAMINHO, arquivo, { contentType: 'video/mp4', cacheControl: '0', upsert: true });
-      if (error) throw new Error(`Falha ao enviar: ${error.message}`);
+      if (error) {
+        error.mb = (arquivo.size / (1024 * 1024)).toFixed(1);
+        throw error;
+      }
       const { data: blob, error: baixo } = await supabase.storage
         .from(BUCKET_RASCUNHOS)
         .download(VIDEO_ANIV_CAMINHO);
@@ -963,7 +971,14 @@ function painelAniversario() {
       status.textContent =
         '✅ Vídeo enviado! Agora clique em Publicar agora no topo para concluir. Depois me avise que eu removo esta aba.';
     } catch (erro) {
-      if (status?.isConnected) status.textContent = erro.message || 'Falha no envio. Tente de novo.';
+      if (status?.isConnected) {
+        const msg = String(erro?.message || 'Falha no envio. Tente de novo.');
+        const recusaTamanho =
+          erro?.statusCode === '413' || /exceeded the maximum allowed size|payload too large/i.test(msg);
+        status.textContent = recusaTamanho
+          ? `O Supabase recusou o envio: “${msg}” (arquivo: ${erro.mb ?? '?'} MB). O plano gratuito corta em 50 MB por arquivo — e o bucket midia-rascunhos pode ter um teto menor (o menor vale). Comprima para menos de 45 MB e reenvie; se continuar recusando, o limite está no bucket: Supabase → Storage → midia-rascunhos.`
+          : msg;
+      }
     } finally {
       if (entrada.isConnected) {
         entrada.disabled = false;
