@@ -28,7 +28,7 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
     <meta charset="utf-8" />
     {import.meta.env.PROD && <meta http-equiv="Content-Security-Policy" content={cspPainel(endereco)} />}
     <meta name="referrer" content="no-referrer" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Painel — Casal na Estrada</title>
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#ece5d6" />
@@ -218,7 +218,8 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
   .pn-campo textarea {
     width: 100%;
     font-family: var(--body);
-    font-size: 0.95rem;
+    /* 16px mínimos: abaixo disso o iOS dá zoom automático ao focar no campo. */
+    font-size: 1rem;
     color: var(--ink);
     background: #f6f1e6;
     border: 1px solid var(--line-strong);
@@ -1093,6 +1094,173 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
   .pn-emergencia-recuperacao { display:inline-block; color:#3b503f; font-size:13px; text-underline-offset:4px; }
   #pn-emergencia-dialogo .pn-emergencia-status:not(:empty) { margin-top:20px; padding:16px; background:#eee9dc; border:1px solid #d8d1bd; overflow-wrap:anywhere; white-space:pre-wrap; }
   #pn-emergencia-dialogo :focus-visible, #pn-emergencia:focus-visible { outline:3px solid #a9823e; outline-offset:4px; }
+  /* ---------- aba Início ---------- */
+  .pn-home {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  }
+
+  .pn-home__bloco {
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    padding: 1.1rem;
+  }
+
+  .pn-home__bloco h3 {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rust);
+    margin: 0 0 0.8rem;
+  }
+
+  .pn-home__atalhos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .pn-home__atalho {
+    flex: 1 1 45%;
+  }
+
+  .pn-home__numeros {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+  }
+
+  .pn-home__numeros li {
+    border: 1px solid var(--line);
+    padding: 0.7rem 0.5rem;
+    text-align: center;
+  }
+
+  .pn-home__numeros b {
+    display: block;
+    font: 400 1.9rem var(--serif);
+    color: var(--ink);
+  }
+
+  .pn-home__numeros span {
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+
+  .pn-home__numeros em {
+    display: block;
+    font-style: normal;
+    font-size: 0.72rem;
+    color: var(--rust);
+    margin-top: 0.25rem;
+  }
+
+  .pn-home__proximo {
+    line-height: 1.6;
+    margin: 0 0 0.8rem;
+  }
+
   @media(max-width:560px) { .pn-emergencia-acoes { flex-direction:column; } .pn-emergencia-acoes button { width:100%; } }
+
+  /* ---------- celular primeiro ----------
+     O painel é publicado pelo celular na estrada: alvos de toque grandes,
+     abas em rolagem horizontal grudadas no topo e barra Salvar ao alcance
+     do polegar (com a ilhinha do iPhone). */
+  @media (max-width: 700px) {
+    .pn-topo {
+      padding-block: 0.45rem;
+      gap: 0.3rem 0.8rem;
+    }
+
+    .pn-topo__marca {
+      font-size: 0.98rem;
+    }
+
+    .pn-topo__direita {
+      gap: 0.15rem 0.9rem;
+      font-size: 0.74rem;
+    }
+
+    /* E-mail e última publicação ocupam espaço que o telefone não tem. */
+    .pn-topo__direita .pn-quem,
+    .pn-topo__direita .pn-ultima {
+      display: none;
+    }
+
+    .pn-topo__direita button,
+    .pn-topo__direita a {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding-inline: 0.15rem;
+    }
+
+    /* Abas: uma fileira só, rolando na horizontal, sempre visíveis. */
+    .pn-abas {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      padding-inline: 0.35rem;
+    }
+
+    .pn-abas::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pn-aba {
+      white-space: nowrap;
+      min-height: 46px;
+      padding: 0.95rem 0.9rem;
+      font-size: 0.8rem;
+    }
+
+    .pn-area {
+      padding-bottom: 7rem;
+    }
+
+    .pn-form {
+      padding: 0.9rem;
+    }
+
+    .pn-filtrar input {
+      font-size: 1rem;
+      min-height: 44px;
+    }
+
+    .pn-item__acoes .pn-btn {
+      min-height: 44px;
+      padding-inline: 0.8rem;
+    }
+
+    /* Salvar sempre ao alcance do polegar, com folga pra barra do iPhone. */
+    .pn-rodape-form {
+      gap: 0.5rem;
+      padding-bottom: calc(0.7rem + env(safe-area-inset-bottom));
+      box-shadow: 0 -10px 24px rgba(13, 11, 8, 0.14);
+      z-index: 40;
+    }
+
+    .pn-rodape-form .pn-btn {
+      flex: 1 1 40%;
+      min-height: 46px;
+      font-size: 0.95rem;
+    }
+
+    /* A nota "publica em1 minuto" já aparece no aviso da lista. */
+    .pn-rodape-form .pn-nota {
+      display: none;
+    }
+  }
 
 </style>
