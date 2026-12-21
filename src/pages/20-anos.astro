@@ -182,6 +182,18 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
   </div>
 
   <script>
+    /* View transitions: init a cada página; relógio do portão, listeners de
+       janela e a música da rodada anterior são descartados antes de religar. */
+    let controleAniv: AbortController | undefined;
+    let relogioPortao: number | undefined;
+    let audioAnterior: HTMLAudioElement | null = null;
+    function iniciarAniversario() {
+      controleAniv?.abort();
+      controleAniv = new AbortController();
+      const sinal = controleAniv.signal;
+      window.clearInterval(relogioPortao);
+      audioAnterior?.pause();
+
     /* Contagem regressiva do portão (só enquanto estiver travado). */
     const cont = document.querySelector<HTMLElement>('[data-contagem]');
     if (cont && document.documentElement.hasAttribute('data-travado')) {
@@ -199,7 +211,7 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
         cont.textContent = `faltam ${d} dia${d !== 1 ? 's' : ''}, ${h}h e ${m}min`;
       };
       tick();
-      setInterval(tick, 30_000);
+      relogioPortao = window.setInterval(tick, 30_000);
     }
 
     /* Música de fundo: começa quando a surpresa é revelada (gesto do usuário),
@@ -233,7 +245,8 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
       if (!audio) return;
       if (document.hidden) audio.pause();
       else if (musicaDesejada) audio.play().catch(() => {});
-    });
+    }, { signal: sinal });
+    audioAnterior = audio;
 
     /* Aperte-e-segura para revelar o vídeo. */
     const btn = document.querySelector<HTMLButtonElement>('[data-segurar]');
@@ -301,8 +314,8 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
         btn.focus();
         iniciar();
       });
-      window.addEventListener('pointerup', soltar);
-      window.addEventListener('pointercancel', soltar);
+      window.addEventListener('pointerup', soltar, { signal: sinal });
+      window.addEventListener('pointercancel', soltar, { signal: sinal });
       btn.addEventListener('keydown', (e) => {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
@@ -342,6 +355,9 @@ const videoSrc = videoLocal ? url('/media/20-anos/video.mp4') : url(VIDEO_ANIV);
       video?.addEventListener('pause', retomarMusica);
       video?.addEventListener('ended', retomarMusica);
     }
+    }
+    document.addEventListener('astro:page-load', iniciarAniversario);
+  iniciarAniversario();
   </script>
 </Base>
 

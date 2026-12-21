@@ -6,5 +6,28 @@ const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${titulo} — Casal 
 ---
 <div class="acoes-compartilhar">
   <a class="btn" href={whatsapp} target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>
+  <button class="btn" type="button" data-copiar={endereco}>Copiar o link</button>
 </div>
-<style>.acoes-compartilhar { margin-block: 1.5rem; } .acoes-compartilhar a { white-space: normal; }</style>
+<script>
+  // Com view transitions o componente é re-renderizado a cada página:
+  // o init roda de novo em `astro:page-load` e descarta os binds antigos.
+  let controle: AbortController | undefined;
+  function iniciarCompartilhar() {
+    controle?.abort();
+    controle = new AbortController();
+    const sinal = controle.signal;
+    document.querySelectorAll<HTMLButtonElement>('[data-copiar]').forEach((botao) => {
+      botao.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(botao.dataset.copiar ?? location.href);
+          const original = botao.textContent;
+          botao.textContent = 'Link copiado!';
+          window.setTimeout(() => { botao.textContent = original; }, 2000);
+        } catch { /* Sem permissão de área de transferência: o link está na barra de endereço. */ }
+      }, { signal: sinal });
+    });
+  }
+  document.addEventListener('astro:page-load', iniciarCompartilhar);
+  iniciarCompartilhar();
+</script>
+<style>.acoes-compartilhar { display:flex; flex-wrap:wrap; gap:.6rem; margin-block:1.5rem; } .acoes-compartilhar a, .acoes-compartilhar button { white-space: normal; }</style>

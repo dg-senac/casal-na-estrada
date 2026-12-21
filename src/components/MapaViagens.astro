@@ -53,6 +53,16 @@ const semPonto = destinos.length - pontos.length;
 <script>
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
+  // View transitions: recria o mapa a cada página e remove o anterior
+  // (senão o Leaflet fica com listeners de tile órfãos).
+  let controleMapa: AbortController | undefined;
+  let mapaAnterior: L.Map | undefined;
+  function iniciarMapaViagens() {
+    controleMapa?.abort();
+    controleMapa = new AbortController();
+    const sinal = controleMapa.signal;
+    mapaAnterior?.remove();
+    mapaAnterior = undefined;
   const caixa = document.getElementById('mapa-viagens');
   const escolha = document.getElementById('cidade-mapa') as HTMLSelectElement | null;
   const status = document.getElementById('mapa-status');
@@ -66,10 +76,11 @@ const semPonto = destinos.length - pontos.length;
     if (status) status.textContent = ponto ? `Conteúdos de ${ponto.nome}${ponto.uf ? ` — ${ponto.uf}` : ''} abaixo do mapa.` : `${pontos.length} cidades localizadas. Escolha uma bandeira ou cidade.`;
   };
   // A seleção de conteúdo independe do carregamento dos tiles.
-  escolha?.addEventListener('change', () => selecionar(escolha.value));
+  escolha?.addEventListener('change', () => selecionar(escolha.value), { signal: sinal });
   if (caixa && pontos.length) {
     try {
       const mapa = L.map(caixa, { scrollWheelZoom: false }).setView([-14, -50], 4);
+      mapaAnterior = mapa;
       const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
         attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -96,11 +107,14 @@ const semPonto = destinos.length - pontos.length;
         const p = pontos.find(p => p.id === escolha.value);
         if (p) { mapa.setView(p.coords, 10); marcadores.get(p.id)?.openTooltip(); }
         else mapa.fitBounds(limites, { padding: [35, 35], maxZoom: 10 });
-      });
+      }, { signal: sinal });
     } catch {
       if (status) status.textContent = 'Mapa indisponível. Use a lista de cidades para acessar os conteúdos.';
     }
   }
+  }
+  document.addEventListener('astro:page-load', iniciarMapaViagens);
+  iniciarMapaViagens();
 </script>
 
 <style>

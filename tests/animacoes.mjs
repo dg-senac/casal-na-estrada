@@ -7,6 +7,9 @@ const {iniciarAnimacoes}=await import('data:text/javascript;base64,'+Buffer.from
 for(const modo of ['normal','sistema','salvo','sem-observer','falha']) {
  const dom=new JSDOM('<div data-reveal></div><div data-reveal></div>');
  globalThis.window=dom.window;globalThis.document=dom.window.document;
+ // Realm do jsdom: o signal do AbortController precisa ser do mesmo mundo dos
+ // elementos, senão o addEventListener recusa a opção {signal}.
+ globalThis.AbortController=dom.window.AbortController;
  const media={matches:modo==='sistema',addEventListener(t,fn){this.mudar=fn;}};
  window.matchMedia=()=>media;
  let callback,desconectou=false;

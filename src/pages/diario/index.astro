@@ -105,6 +105,13 @@ import { url } from '../../lib/url';
 </Base>
 
 <script>
+  // View transitions: init a cada página trocada (elementos novos a cada
+  // navegação; os binds da página velha morrem com ela).
+  let controleDiario: AbortController | undefined;
+  function iniciarBuscaDiario() {
+  controleDiario?.abort();
+  controleDiario = new AbortController();
+  const sinal = controleDiario.signal;
   // Busca do diário: filtra os cartões pelo texto que já está na página.
   // Sem servidor, sem índice extra — e já aceita ?lugar=Gravatá vindo do
   // índice "onde a gente já esteve".
@@ -152,8 +159,11 @@ import { url } from '../../lib/url';
     document.getElementById('lista-do-diario')?.scrollIntoView({ block: 'start' });
   }
 
-  campo?.addEventListener('input', filtrar);
-  document.getElementById('busca-form')?.addEventListener('submit', (ev) => ev.preventDefault());
+  campo?.addEventListener('input', filtrar, { signal: sinal });
+  document.getElementById('busca-form')?.addEventListener('submit', (ev) => ev.preventDefault(), { signal: sinal });
+  }
+  document.addEventListener('astro:page-load', iniciarBuscaDiario);
+  iniciarBuscaDiario();
 </script>
 
 <style>

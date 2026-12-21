@@ -12,7 +12,9 @@ let enquadramentos=0;let pontos;let tooltip;let popup;let erroTiles;
 const mapa={fitBounds(){enquadramentos++;return this;}};
 const linha={addTo(){return this;},getBounds(){return {};},bindTooltip(label){tooltip=label;},setStyle(){}};
 const L={map(){return mapa;},tileLayer(){return{addTo(){return this;},on(_evento,fn){erroTiles=fn;}};},latLngBounds(){return{extend(){},isValid(){return true;}};},polyline(trechos){pontos=trechos;return linha;},circleMarker(){return{addTo(){return this;},bindPopup(label){popup=label;}};}};
-new Function('L','document','window',js)(L,document,dom.window);
+// AbortController vem do realm do jsdom: o signal precisa ser do mesmo mundo
+// dos elementos, senão o addEventListener recusa a opção {signal}.
+new Function('L','document','window','AbortController',js)(L,document,dom.window,dom.window.AbortController);
 assert.deepEqual(pontos,registro.trechos);assert.equal(pontos.length,2);assert.equal(tooltip.textContent,registro.titulo);assert.equal(popup.textContent,registro.paradas[0].nome);assert.equal(tooltip.querySelector('img'),null);assert.equal(popup.querySelector('script'),null);
 const botao=document.querySelector('button');assert.equal(botao.hidden,false);botao.click();assert.equal(enquadramentos,2);assert.match(document.querySelector('[role="status"]')?.textContent??document.querySelector('p').textContent,/Percurso em destaque/);
 erroTiles();assert.match(document.querySelector('p').textContent,/não carregou/);

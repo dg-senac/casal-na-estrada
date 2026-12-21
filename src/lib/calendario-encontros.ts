@@ -25,7 +25,7 @@ const dia = (data: Date) => {
 const utc = (data: Date) => data.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 const seguinte = (data: Date) => new Date(data.getFullYear(), data.getMonth(), data.getDate()+1, 12);
 
-export function calendarioEncontro(encontro: Encontro, endereco: string, agora = new Date()): string {
+function linhasEvento(encontro: Encontro, endereco: string, agora: Date): string[] {
   const { data } = encontro;
   const inicio = dia(data.inicio);
   const fim = data.fim && data.fim >= data.inicio ? data.fim : data.inicio;
@@ -46,8 +46,7 @@ export function calendarioEncontro(encontro: Encontro, endereco: string, agora =
     'Este arquivo é uma cópia: alterações e cancelamentos não são sincronizados automaticamente.',
     link.href,
   ].filter(Boolean).join('\n\n');
-  const linhas = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casal na Estrada//Agenda//PT-BR', 'CALSCALE:GREGORIAN',
+  return [
     'BEGIN:VEVENT', `UID:encontro-${encodeURIComponent(encontro.id)}@casal-na-estrada`, `DTSTAMP:${utc(agora)}`,
     ...((hora || terminoValido) ? [`DTSTART:${utc(inicioComHora)}`, ...(terminoValido ? [`DTEND:${utc(terminoValido)}`] : [])]
       : [`DTSTART;VALUE=DATE:${inicio}`, `DTEND;VALUE=DATE:${dia(seguinte(fim))}`]),
@@ -55,8 +54,35 @@ export function calendarioEncontro(encontro: Encontro, endereco: string, agora =
     `LOCATION:${textoCalendario([data.local, data.cidade, data.uf].filter(Boolean).join(' — '))}`,
     `DESCRIPTION:${textoCalendario(descricao)}`, `URL:${textoCalendario(link.href)}`,
     `STATUS:${data.cancelado ? 'CANCELLED' : data.confirmado ? 'CONFIRMED' : 'TENTATIVE'}`,
-    'TRANSP:TRANSPARENT', 'END:VEVENT', 'END:VCALENDAR',
+    'TRANSP:TRANSPARENT', 'END:VEVENT',
   ];
+}
+
+/** Um encontro, um arquivo: para quem prefere adicionar evento por evento. */
+export function calendarioEncontro(encontro: Encontro, endereco: string, agora = new Date()): string {
+  const linhas = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casal na Estrada//Agenda//PT-BR', 'CALSCALE:GREGORIAN',
+    ...linhasEvento(encontro, endereco, agora),
+    'END:VCALENDAR',
+  ];
+  return linhas.map(dobrarLinhaCalendario).join('\r\n') + '\r\n';
+}
+
+/**
+ * A agenda inteira num arquivo só: o calendário assina uma vez e os próximos
+ * encontros aparecem sozinhos (Google Agenda: Adicionar agenda → Pela URL).
+ */
+export function calendarioAgenda(encontros: Encontro[], pagina: string, agora = new Date()): string {
+  const base = new URL(pagina);
+  const linhas = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casal na Estrada//Agenda//PT-BR', 'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:Casal na Estrada — Encontros',
+  ];
+  for (const encontro of encontros) {
+    const endereco = new URL(`#encontro-${encodeURIComponent(encontro.id)}`, base).href;
+    linhas.push(...linhasEvento(encontro, endereco, agora));
+  }
+  linhas.push('END:VCALENDAR');
   return linhas.map(dobrarLinhaCalendario).join('\r\n') + '\r\n';
 }
 

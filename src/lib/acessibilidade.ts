@@ -4,7 +4,13 @@ export function normalizarPreferencias(valor: unknown): Preferencias {
   const v = (valor && typeof valor === 'object' ? valor : {}) as Partial<Preferencias>;
   return {texto: [100,115,130,150].includes(v.texto as number) ? v.texto! : 100, contraste: v.contraste === true, movimento: v.movimento === true};
 }
+let controleAcesso: AbortController | undefined;
 export function iniciarAcessibilidade() {
+  // View transitions: re-renderiza a cada página; o abort descarta os binds
+  // de janela/dialogo da rodada anterior.
+  controleAcesso?.abort();
+  controleAcesso = new AbortController();
+  const sinal = controleAcesso.signal;
   const root = document.documentElement;
   const dialog = document.querySelector<HTMLDialogElement>('#opcoes-acessibilidade');
   const botoes = [...document.querySelectorAll<HTMLButtonElement>('[data-acesso-abrir]')];
@@ -50,5 +56,5 @@ export function iniciarAcessibilidade() {
   window.addEventListener('storage', event => {
     if (event.key !== CHAVE && event.key !== null) return;
     try { prefs = normalizarPreferencias(JSON.parse(event.newValue || 'null')); aplicar(); } catch { /* Dado inválido ignorado. */ }
-  });
+  }, { signal: sinal });
 }

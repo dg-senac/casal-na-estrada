@@ -427,6 +427,14 @@ import { url } from '../../lib/url';
 </style>
 
 <script>
+  // View transitions: init a cada página; o keydown de documento é religado
+  // com signal (não se acumula) e o body volta a rolar normal.
+  let controleGaleria: AbortController | undefined;
+  function iniciarGaleria() {
+    controleGaleria?.abort();
+    controleGaleria = new AbortController();
+    const sinal = controleGaleria.signal;
+    document.body.style.overflow = '';
   const grade = document.getElementById('grade');
   const box = document.getElementById('lightbox') as HTMLElement | null;
   const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
@@ -479,5 +487,8 @@ import { url } from '../../lib/url';
     if (e.key === 'Escape') fecha();
     if (e.key === 'ArrowLeft') mostra(atual - 1);
     if (e.key === 'ArrowRight') mostra(atual + 1);
-  });
+  }, { signal: sinal });
+  }
+  document.addEventListener('astro:page-load', iniciarGaleria);
+  iniciarGaleria();
 </script>

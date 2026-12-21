@@ -13,6 +13,8 @@
 </div>
 <script>
   import { iniciarAcessibilidade } from '../lib/acessibilidade';
+  // View transitions: religa o diálogo de acessibilidade a cada página trocada.
+  document.addEventListener('astro:page-load', iniciarAcessibilidade);
   iniciarAcessibilidade();
 </script>
 <style>

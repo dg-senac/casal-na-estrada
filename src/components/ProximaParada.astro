@@ -23,22 +23,34 @@ const proximo = escolherProximaParada(candidatos);
 </aside>
 <script>
   import { escolherProximaParada } from '../lib/proxima-parada.js';
-  const bloco = document.querySelector<HTMLElement>('[data-proxima-parada]');
-  if (bloco) {
-    const itens = [...bloco.querySelectorAll<HTMLElement>('[data-parada-item]')].map(elemento => ({
-      elemento, id: elemento.dataset.id!, inicio: Number(elemento.dataset.inicio), fim: Number(elemento.dataset.fim),
-      presenca: true, confirmado: true, cancelado: false,
-    }));
-    const atualizar = () => {
-      const proximo = escolherProximaParada(itens);
-      bloco.hidden = !proximo;
-      for (const item of itens) item.elemento.hidden = item !== proximo;
-    };
-    atualizar();
-    // Expira e troca o destaque mesmo se a página ficar aberta após o término.
-    window.setInterval(atualizar, 30_000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); });
+  // View transitions: init a cada página; intervalo e listener antigos morrem
+  // com o abort (senão o contador da página velha continua batendo).
+  let controleParada: AbortController | undefined;
+  let relogioParada: number | undefined;
+  function iniciarProximaParada() {
+    controleParada?.abort();
+    controleParada = new AbortController();
+    const sinal = controleParada.signal;
+    window.clearInterval(relogioParada);
+    const bloco = document.querySelector<HTMLElement>('[data-proxima-parada]');
+    if (bloco) {
+      const itens = [...bloco.querySelectorAll<HTMLElement>('[data-parada-item]')].map(elemento => ({
+        elemento, id: elemento.dataset.id!, inicio: Number(elemento.dataset.inicio), fim: Number(elemento.dataset.fim),
+        presenca: true, confirmado: true, cancelado: false,
+      }));
+      const atualizar = () => {
+        const proximo = escolherProximaParada(itens);
+        bloco.hidden = !proximo;
+        for (const item of itens) item.elemento.hidden = item !== proximo;
+      };
+      atualizar();
+      // Expira e troca o destaque mesmo se a página ficar aberta após o término.
+      relogioParada = window.setInterval(atualizar, 30_000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) atualizar(); }, { signal: sinal });
+    }
   }
+  document.addEventListener('astro:page-load', iniciarProximaParada);
+  iniciarProximaParada();
 </script>
 <style>
   .proxima-parada{margin-top:1.5rem;padding:1rem 1.2rem;border:1px solid var(--line);border-left:3px solid var(--rust)}

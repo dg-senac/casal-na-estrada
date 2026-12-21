@@ -21,6 +21,8 @@ const compartilharEncontro = (e: typeof todos[number]) => {
   const texto = `${e.data.nome} — ${e.data.cidade}/${e.data.uf}\n${e.data.inicio.toLocaleDateString('pt-BR')}${e.data.horaInicio ? ` às ${e.data.horaInicio} (horário de Recife)` : ''}${e.data.fim ? ` a ${e.data.fim.toLocaleDateString('pt-BR')}` : ''}${e.data.horaFim ? ` · Término às ${e.data.horaFim} (horário de Recife)` : ''}\nConfira a situação e os detalhes na agenda antes de sair: ${link}`;
   return `https://wa.me/?text=${encodeURIComponent(texto)}`;
 };
+const buscaMapa = (e: typeof todos[number]) =>
+  encodeURIComponent([e.data.local, e.data.cidade, e.data.uf].filter(Boolean).join(', '));
 const hoje = new Date();
 
 // Agrupamento inicial no build; o navegador atualiza sem depender de novo deploy.
@@ -191,6 +193,8 @@ const completo = (d: Date) =>
                   </svg>
                   <span>Adicionar ao Google Agenda</span>
                 </a>}
+                <a class="link-arrow" href={`https://www.google.com/maps/search/?api=1&query=${buscaMapa(e)}`} target="_blank" rel="noopener noreferrer" aria-label={`Como chegar a ${e.data.nome} no Google Maps`}>Como chegar (Google Maps) ↗</a>
+                <a class="link-arrow" href={`https://waze.com/ul?q=${buscaMapa(e)}`} target="_blank" rel="noopener noreferrer" aria-label={`Como chegar a ${e.data.nome} no Waze`}>Waze ↗</a>
                 <a class="link-arrow" href={compartilharEncontro(e)} target="_blank" rel="noopener noreferrer" aria-label={`Compartilhar ${e.data.nome} no WhatsApp`}>Compartilhar no WhatsApp ↗</a>
                 {!e.data.cancelado && (
                   <a
@@ -215,6 +219,10 @@ const completo = (d: Date) =>
     <h2>Leve o encontro no celular</h2>
     <p>Use “Adicionar ao Google Agenda” para abrir o Google Agenda com o encontro já preenchido. Confira os dados e confirme a inclusão na sua conta.</p>
     <p>Sem horário informado, o evento ocupa o dia inteiro. Quando há horário, usamos Recife (UTC−03); em encontros de vários dias, consulte o período na descrição. O evento adicionado não acompanha alterações automaticamente: confira a agenda e a fonte oficial antes de sair.</p>
+    <p>
+      Prefere assinar a agenda inteira? Baixe o <a href={url('/encontros.ics')}>arquivo de encontros (.ics)</a> e
+      importe no seu calendário (Google Agenda → Adicionar agenda → Pela URL): os próximos encontros aparecem sozinhos.
+    </p>
   </aside>
   <div class="wrap aviso-agenda" data-agenda-vazia hidden={todos.length > 0}>
     <p>A agenda nova está sendo montada. Assim que tivermos encontros cadastrados, eles aparecem aqui.</p>
@@ -242,6 +250,15 @@ const completo = (d: Date) =>
 <script>
   import { categoriaEncontro } from '../lib/categorias-encontros.js';
   import { estadoEncontro, tempoRestante } from '../lib/tempo-encontros';
+  // View transitions: init a cada página; o relógio de1s e os listeners de
+  // janela da rodada anterior são descartados antes de religar.
+  let controleAgenda: AbortController | undefined;
+  let relogioAgenda: number | undefined;
+  function iniciarAgenda() {
+    controleAgenda?.abort();
+    controleAgenda = new AbortController();
+    const sinal = controleAgenda.signal;
+    window.clearInterval(relogioAgenda);
   const caixa = document.querySelector<HTMLElement>('[data-contagem]');
   const secao = document.querySelector<HTMLElement>('[data-secao-contagem]');
   const cards = [...document.querySelectorAll<HTMLElement>('[data-evento]')];
@@ -334,12 +351,15 @@ const completo = (d: Date) =>
     tique();
     alvo.scrollIntoView?.({block:'start'});
   };
-  tique();
-  abrirLink();
-  window.addEventListener('hashchange', abrirLink);
-  const relogio = window.setInterval(tique, 1000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tique(); });
-  window.addEventListener('pagehide', () => window.clearInterval(relogio));
+    tique();
+    abrirLink();
+    window.addEventListener('hashchange', abrirLink, { signal: sinal });
+    relogioAgenda = window.setInterval(tique, 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tique(); }, { signal: sinal });
+    window.addEventListener('pagehide', () => window.clearInterval(relogioAgenda), { signal: sinal });
+  }
+  document.addEventListener('astro:page-load', iniciarAgenda);
+  iniciarAgenda();
 </script>
 
 <style>

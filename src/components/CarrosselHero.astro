@@ -27,6 +27,17 @@ const slides = [
   <figcaption><span class="carrossel__numero" data-numero>01 / 03</span><span>Espírito da estrada · imagens ilustrativas geradas por IA.</span></figcaption>
 </figure>
 <script>
+  // View transitions: init a cada página; timers e listeners antigos são
+  // descartados antes de religar (senão o carrossel da página velha roda pra
+  // sempre e os listeners de documento se acumulam).
+  let controleCarrossel: AbortController | undefined;
+  const timers = new Set<number>();
+  function iniciarCarrossel() {
+    controleCarrossel?.abort();
+    controleCarrossel = new AbortController();
+    const sinal = controleCarrossel.signal;
+    for (const t of timers) window.clearInterval(t);
+    timers.clear();
   document.querySelectorAll<HTMLElement>('[data-carrossel]').forEach(root => {
     const slides = [...root.querySelectorAll<HTMLElement>('[data-slide]')];
     const dots = [...root.querySelectorAll<HTMLButtonElement>('[data-ir]')];
@@ -48,7 +59,11 @@ const slides = [
     };
     const schedule = () => {
       window.clearInterval(timer);
-      if (!reduzir() && !paused && !hovering && !focused && !document.hidden) timer = window.setInterval(() => show(index + 1), 6000);
+      if (timer) timers.delete(timer);
+      if (!reduzir() && !paused && !hovering && !focused && !document.hidden) {
+        timer = window.setInterval(() => show(index + 1), 6000);
+        timers.add(timer);
+      }
     };
     const updatePause = () => {
       pause.disabled = reduzir();
@@ -68,13 +83,16 @@ const slides = [
     root.addEventListener('keydown', ev => {
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); manual(index + (ev.key === 'ArrowLeft' ? -1 : 1)); }
     });
-    reduced.addEventListener('change', () => { if (reduced.matches) { paused = true; updatePause(); } });
-    window.addEventListener('acessibilidade:alterada', updatePause);
-    document.addEventListener('visibilitychange', schedule);
-    window.addEventListener('pagehide', () => window.clearInterval(timer));
+    reduced.addEventListener('change', () => { if (reduced.matches) { paused = true; updatePause(); } }, { signal: sinal });
+    window.addEventListener('acessibilidade:alterada', updatePause, { signal: sinal });
+    document.addEventListener('visibilitychange', schedule, { signal: sinal });
+    window.addEventListener('pagehide', () => window.clearInterval(timer), { signal: sinal });
     controls.hidden = false;
     updatePause();
   });
+  }
+  document.addEventListener('astro:page-load', iniciarCarrossel);
+  iniciarCarrossel();
 </script>
 <style>
   .carrossel { margin:0; min-width:0; }
