@@ -1604,12 +1604,85 @@ function prepararFilhos(registro) {
     const input = blocoFotos.querySelector('[data-arquivo]');
     const barra = blocoFotos.querySelector('[data-barra]');
 
+    // Barra de lote: seleção múltipla com remover em conjunto.
+    const barraLote = document.createElement('div');
+    barraLote.className = 'pn-fotos-lote';
+    barraLote.hidden = true;
+    barraLote.innerHTML = `
+      <span data-lote-contador>0 selecionadas</span>
+      <button class="pn-btn pn-btn--claro" type="button" data-lote-todos>Selecionar todas</button>
+      <button class="pn-btn pn-btn--claro" type="button" data-lote-limpar>Limpar</button>
+      <button class="pn-btn pn-btn--perigo" type="button" data-lote-remover>Remover selecionadas</button>
+    `;
+    listaFotos.before(barraLote);
+    const atualizarLote = () => {
+      const total = listaFotos.querySelectorAll('.pn-foto-item').length;
+      const marcadas = listaFotos.querySelectorAll('[data-marcar]:checked').length;
+      barraLote.hidden = total < 2 && marcadas === 0;
+      barraLote.querySelector('[data-lote-contador]').textContent = `${marcadas} ${marcadas === 1 ? 'selecionada' : 'selecionadas'}`;
+      barraLote.querySelector('[data-lote-remover]').disabled = marcadas === 0;
+    };
+    barraLote.querySelector('[data-lote-todos]').addEventListener('click', () => {
+      listaFotos.querySelectorAll('[data-marcar]').forEach((c) => { c.checked = true; });
+      atualizarLote();
+    });
+    barraLote.querySelector('[data-lote-limpar]').addEventListener('click', () => {
+      listaFotos.querySelectorAll('[data-marcar]').forEach((c) => { c.checked = false; });
+      atualizarLote();
+    });
+    barraLote.querySelector('[data-lote-remover]').addEventListener('click', () => {
+      const marcadas = [...listaFotos.querySelectorAll('[data-marcar]:checked')];
+      if (!marcadas.length) return;
+      if (!confirm(`Remover ${marcadas.length} ${marcadas.length === 1 ? 'foto' : 'fotos'} da lista?`)) return;
+      marcadas.forEach((c) => c.closest('.pn-foto-item')?.remove());
+      atualizarLote();
+      avisar(`${marcadas.length} ${marcadas.length === 1 ? 'foto saiu' : 'fotos saíram'} da lista — lembre de salvar.`);
+    });
+    listaFotos.addEventListener('change', (ev) => {
+      if (ev.target instanceof HTMLInputElement && ev.target.matches('[data-marcar]')) atualizarLote();
+    });
+
+    // Reordenar arrastando pelo pegador (desktop). A ordem do DOM vira o
+    // campo `ordem` no salvar — nada de numerar à mão.
+    let linhaArrastando = null;
+    listaFotos.addEventListener('dragstart', (ev) => {
+      const pega = ev.target instanceof Element ? ev.target.closest('[data-pega]') : null;
+      if (!pega) {
+        ev.preventDefault();
+        return;
+      }
+      linhaArrastando = pega.closest('.pn-foto-item');
+      linhaArrastando?.classList.add('pn-foto-item--indo');
+      ev.dataTransfer?.setData('text/plain', 'foto');
+      if (ev.dataTransfer) ev.dataTransfer.effectAllowed = 'move';
+    });
+    listaFotos.addEventListener('dragover', (ev) => {
+      if (!linhaArrastando) return;
+      ev.preventDefault();
+      const sob = document.elementFromPoint(ev.clientX, ev.clientY)?.closest?.('.pn-foto-item');
+      if (!sob || sob === linhaArrastando || sob.parentElement !== listaFotos) return;
+      const metade = sob.getBoundingClientRect().top + sob.offsetHeight / 2;
+      listaFotos.insertBefore(linhaArrastando, ev.clientY < metade ? sob : sob.nextSibling);
+    });
+    listaFotos.addEventListener('drop', (ev) => ev.preventDefault());
+    const fimDoArrasto = () => {
+      linhaArrastando?.classList.remove('pn-foto-item--indo');
+      linhaArrastando = null;
+    };
+    listaFotos.addEventListener('dragend', fimDoArrasto);
+
     const adicionarLinha = (url, legenda = '', vertical = false) => {
       const linha = document.createElement('div');
       linha.className = 'pn-foto-item';
       linha.dataset.url = url;
       linha.dataset.vertical = vertical ? '1' : '';
       linha.innerHTML = `
+        <div class="pn-foto-item__controles">
+          <input type="checkbox" data-marcar aria-label="Selecionar esta foto" title="Selecionar" />
+          <span class="pn-foto-item__pega" data-pega draggable="true" title="Arraste para reordenar" aria-hidden="true">⠿</span>
+          <button class="pn-foto-item__seta" type="button" data-mover="-1" aria-label="Mover para cima">↑</button>
+          <button class="pn-foto-item__seta" type="button" data-mover="1" aria-label="Mover para baixo">↓</button>
+        </div>
         <img src="${esc(url)}" alt="" />
         <div>
           <input type="text" data-legenda placeholder="Legenda (opcional)" value="${esc(legenda)}" />
@@ -1624,8 +1697,23 @@ function prepararFilhos(registro) {
         </div>
         <button class="pn-btn--texto" type="button" data-tirar>remover</button>
       `;
-      linha.querySelector('[data-tirar]').addEventListener('click', () => linha.remove());
+      linha.querySelector('[data-tirar]').addEventListener('click', () => {
+        linha.remove();
+        atualizarLote();
+      });
+      // Setas reordenam em qualquer aparelho; o salvar grava a ordem do DOM.
+      linha.querySelectorAll('[data-mover]').forEach((botao) =>
+        botao.addEventListener('click', () => {
+          const passo = Number(botao.dataset.mover);
+          const irPara = passo < 0 ? linha.previousElementSibling : linha.nextElementSibling;
+          if (!irPara?.classList.contains('pn-foto-item')) return;
+          if (passo < 0) listaFotos.insertBefore(linha, irPara);
+          else listaFotos.insertBefore(irPara, linha);
+          linha.querySelector(`[data-mover="${passo}"]`)?.focus();
+        })
+      );
       listaFotos.appendChild(linha);
+      atualizarLote();
     };
 
     if (registro && cfgSecao.filhos?.fotos) {
@@ -1863,6 +1951,30 @@ async function salvar(form) {
   botao.disabled = false;
   botao.textContent = 'Salvar';
   lista();
+  // Aviso push: texto novo ou encontro que acabou de virar público.
+  try {
+    const ehNovo = !editando;
+    const virouPublico = Boolean(editando && dados.publicado === true && editando.publicado === false);
+    if (
+      (ehNovo || virouPublico) &&
+      dados.publicado !== false &&
+      ['posts', 'encontros'].includes(cfgSecao.tabela)
+    ) {
+      const base = BASE;
+      const noDiario = cfgSecao.tabela === 'posts';
+      supabase.functions
+        .invoke('push-avisar', {
+          body: {
+            titulo: noDiario ? 'Novo texto no diário' : `Encontro: ${dados.nome ?? ''}`.trim(),
+            corpo: noDiario
+              ? String(dados.titulo ?? '')
+              : `${dados.cidade ?? ''}${dados.uf ? ` — ${dados.uf}` : ''}`.trim(),
+            url: noDiario ? `${base}diario/` : `${base}encontros/`,
+          },
+        })
+        .catch(() => {});
+    }
+  } catch { /* Aviso é extra: nunca derruba o salvamento. */ }
   if(publicacaoCf){await publicarSite('Salvo no banco. ');return;}
   avisar(
     publicacaoLigada === false

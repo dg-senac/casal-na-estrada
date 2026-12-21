@@ -34,6 +34,38 @@ self.addEventListener('activate', (evento) => {
   );
 });
 
+// ------------------------------------------------------- avisos push
+self.addEventListener('push', (evento) => {
+  let dados = { titulo: 'Casal na Estrada', corpo: '', url: RAIZ };
+  try {
+    dados = { ...dados, ...evento.data.json() };
+  } catch {
+    /* payload texto puro: usa o título padrão. */
+  }
+  evento.waitUntil(
+    self.registration.showNotification(dados.titulo, {
+      body: dados.corpo,
+      icon: `${RAIZ}media/icone-192.png`,
+      badge: `${RAIZ}media/icone-192.png`,
+      tag: 'casal-aviso',
+      data: { url: dados.url },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (evento) => {
+  evento.notification.close();
+  const destino = evento.notification.data?.url || RAIZ;
+  evento.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
+      for (const janela of janelas) {
+        if ('focus' in janela) return janela.navigate(destino);
+      }
+      return clients.openWindow(destino);
+    })
+  );
+});
+
 self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
   if (pedido.method !== 'GET') return;
