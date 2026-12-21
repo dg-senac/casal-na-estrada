@@ -106,6 +106,8 @@ import { site } from '../data/site';
 
 <script>
   import { iniciarTema } from '../lib/tema';
+  // View transitions: religa o botão de tema a cada página trocada.
+  document.addEventListener('astro:page-load', iniciarTema);
   iniciarTema();
 </script>
 <style>
@@ -345,20 +347,30 @@ import { site } from '../data/site';
 </style>
 
 <script>
-  const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
-  const menu = document.querySelector<HTMLElement>('#menu-mobile');
+  // View transitions: o menu é re-renderizado a cada página; religa e
+  // descarta os binds antigos via signal.
+  let controleMenu: AbortController | undefined;
+  function iniciarMenu() {
+    controleMenu?.abort();
+    controleMenu = new AbortController();
+    const sinal = controleMenu.signal;
+    const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+    const menu = document.querySelector<HTMLElement>('#menu-mobile');
 
-  toggle?.addEventListener('click', () => {
-    const open = toggle.getAttribute('aria-expanded') === 'true';
-    toggle.setAttribute('aria-expanded', String(!open));
-    if (menu) menu.hidden = open;
-  });
+    toggle?.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!open));
+      if (menu) menu.hidden = open;
+    }, { signal: sinal });
 
-  // Fecha o menu ao navegar
-  menu?.querySelectorAll('a').forEach((a) =>
-    a.addEventListener('click', () => {
-      if (menu) menu.hidden = true;
-      toggle?.setAttribute('aria-expanded', 'false');
-    })
-  );
+    // Fecha o menu ao navegar
+    menu?.querySelectorAll('a').forEach((a) =>
+      a.addEventListener('click', () => {
+        if (menu) menu.hidden = true;
+        toggle?.setAttribute('aria-expanded', 'false');
+      }, { signal: sinal })
+    );
+  }
+  document.addEventListener('astro:page-load', iniciarMenu);
+  iniciarMenu();
 </script>

@@ -7,6 +7,9 @@ const {iniciarTema,normalizarTema}=await import('data:text/javascript;base64,'+B
 assert.equal(normalizarTema('<script>'),'escuro');assert.equal(normalizarTema('claro'),'claro');
 const dom=new JSDOM('<head><meta name="theme-color"></head><body><button data-alternar-tema hidden></button></body>',{url:'https://fixture.invalid',runScripts:'outside-only'});
 globalThis.document=dom.window.document;globalThis.window=dom.window;globalThis.localStorage=dom.window.localStorage;
+// O código do tema liga AbortController do escopo global; com elementos jsdom
+// o signal precisa ser do mesmo realm (o do jsdom), senão o addEventListener recusa.
+globalThis.AbortController=dom.window.AbortController;
 localStorage.setItem('casal-tema-v1','claro');dom.window.eval(readFileSync('public/tema-inicial.js','utf8'));
 assert.equal(document.documentElement.dataset.tema,'claro');iniciarTema();const b=document.querySelector('button');assert.equal(b.hidden,false);assert.equal(b.getAttribute('aria-pressed'),'true');b.click();assert.equal(document.documentElement.dataset.tema,'escuro');assert.equal(localStorage.getItem('casal-tema-v1'),'escuro');
 window.dispatchEvent(new dom.window.StorageEvent('storage',{key:'casal-tema-v1',newValue:'claro'}));assert.equal(document.documentElement.dataset.tema,'claro');

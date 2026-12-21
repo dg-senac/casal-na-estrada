@@ -23,12 +23,24 @@ const { percursos } = Astro.props as Props;
   import L from 'leaflet';
   import 'leaflet/dist/leaflet.css';
   import type { Percurso } from '../lib/percursos';
+  // View transitions: recria os percursos a cada página e remove os mapas
+  // anteriores (senão listeners de tile ficam órfãos).
+  let controlePercursos: AbortController | undefined;
+  const mapasAnteriores: L.Map[] = [];
+  function iniciarPercursos() {
+    controlePercursos?.abort();
+    controlePercursos = new AbortController();
+    const sinal = controlePercursos.signal;
+    void sinal;
+    for (const m of mapasAnteriores) { try { m.remove(); } catch { /* já removido */ } }
+    mapasAnteriores.length = 0;
   document.querySelectorAll<HTMLElement>('[data-mapa-percursos]').forEach(caixa => {
     const raiz=caixa.closest('section')!;
     const status=raiz.querySelector<HTMLElement>('[data-percursos-status]');
     try {
       const percursos: Percurso[]=JSON.parse(caixa.dataset.percursos ?? '[]');
       const mapa=L.map(caixa,{scrollWheelZoom:false});
+      mapasAnteriores.push(mapa);
       const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(mapa);
       tiles.on('tileerror',()=>{if(status)status.textContent='Parte do mapa-base não carregou. Os percursos e a lista de paradas continuam disponíveis.';});
       const limites=L.latLngBounds([]);
@@ -45,8 +57,11 @@ const { percursos } = Astro.props as Props;
         linhas.forEach((l,chave)=>l.setStyle({weight:chave===id?6:3,opacity:chave===id?1:.35}));
         mapa.fitBounds(linha.getBounds(),{padding:[24,24],maxZoom:14,animate:!window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.hasAttribute('data-reduzir-movimento')});
         if(status)status.textContent=`Percurso em destaque: ${percursos.find(p=>p.id===id)?.titulo}.`;
-      });});
+      }, {signal: sinal});});
     } catch {if(status)status.textContent='Não foi possível abrir o mapa. Consulte as descrições e paradas abaixo.';}
   });
+  }
+  document.addEventListener('astro:page-load', iniciarPercursos);
+  iniciarPercursos();
 </script>
 <style>[data-mapa-percursos]{height:clamp(300px,55vh,600px);width:100%;z-index:0;background:var(--paper-2)}.lista-percursos{display:grid;gap:1.5rem;margin-top:1.5rem}.lista-percursos article{padding-block:1.5rem;border-bottom:1px solid var(--line)}h3{font:400 1.8rem var(--serif)}.nota{font-size:.9rem;max-width:80ch;margin-block:1rem}[hidden]{display:none!important}</style>

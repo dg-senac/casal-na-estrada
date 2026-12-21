@@ -17,6 +17,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Acessibilidade from '../components/Acessibilidade.astro';
 import { site } from '../data/site';
+import { ClientRouter } from 'astro:transitions';
 
 interface Props {
   title?: string;
@@ -80,6 +81,7 @@ const fichaSite = {
     <link rel="manifest" href={url("/manifest.webmanifest")} />
     <link rel="alternate" type="application/rss+xml" title={`${site.nome} — Diário`} href={url("/rss.xml")} />
     <link rel="sitemap" href={url("/sitemap-index.xml")} />
+    <ClientRouter />
     <script type="application/ld+json" is:inline set:html={jsonSeguro(fichaSite)} />
   </head>
 
@@ -100,8 +102,19 @@ const fichaSite = {
       <p class="zoom__dica">Clique fora ou aperte Esc para voltar</p>
     </div>
 
+    <div class="barra-progresso" data-barra-progresso aria-hidden="true"></div>
+
     <script>
       import { iniciarAnimacoes } from '../lib/animacoes';
+
+      // View transitions: o init roda de novo a cada página trocada e o abort
+      // do signal descarta os binds antigos (listeners de documento não se
+      // acumulam; os elementos novos são consultados em cada rodada).
+      let controle: AbortController | undefined;
+      function iniciarBase() {
+        controle?.abort();
+        controle = new AbortController();
+        const sinal = controle.signal;
       /*
        * 1) Moldura proporcional: cada espaço de foto recebe a proporção da
        *    imagem, mas com um teto e um piso — assim foto em pé não perde
@@ -197,7 +210,7 @@ const fichaSite = {
 
         ev.preventDefault();
         abrirZoom(img);
-      });
+      }, { signal: sinal });
 
       document.addEventListener('keydown', (ev) => {
         if (ev.key === 'Escape') {
@@ -217,13 +230,75 @@ const fichaSite = {
 
         ev.preventDefault();
         abrirZoom(img);
-      });
+      }, { signal: sinal });
 
-      iniciarAnimacoes();
+        iniciarAnimacoes();
+      }
+      document.addEventListener('astro:page-load', iniciarBase);
+  iniciarBase();
+
+      // Barra de progresso da navegação entre páginas (view transitions).
+      const barra = () => document.querySelector<HTMLElement>('[data-barra-progresso]');
+      document.addEventListener('astro:before-preparation', () => {
+        const el = barra();
+        if (!el) return;
+        el.removeAttribute('data-concluido');
+        el.setAttribute('data-ativo', '');
+      });
+      document.addEventListener('astro:after-swap', () => {
+        const el = barra();
+        if (!el) return;
+        el.removeAttribute('data-ativo');
+        el.setAttribute('data-concluido', '');
+      });
+      document.addEventListener('astro:page-load', () => {
+        // Troca não aconteceu (navegação cancelada/sem rede): zera a barra.
+        const el = barra();
+        if (el?.hasAttribute('data-ativo')) {
+          el.removeAttribute('data-ativo');
+          el.removeAttribute('data-concluido');
+        }
+      });
     </script>
   </body>
 
 <style>
+  /* Barra de progresso da navegação (view transitions). */
+  .barra-progresso {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--rust, #a9321c);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0;
+    z-index: 1200;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.2s ease;
+  }
+
+  .barra-progresso[data-ativo] {
+    opacity: 1;
+    transform: scaleX(0.7);
+    transition: transform 0.6s ease, opacity 0.15s ease;
+  }
+
+  .barra-progresso[data-concluido] {
+    opacity: 0;
+    transform: scaleX(1);
+    transition: transform 0.2s ease, opacity 0.4s ease 0.2s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .barra-progresso,
+    .barra-progresso[data-ativo],
+    .barra-progresso[data-concluido] {
+      transition: none;
+    }
+  }
+
   .zoom[hidden] {
     display: none;
   }

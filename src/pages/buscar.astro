@@ -211,6 +211,13 @@ const plural = (n: number, um: string, muitos: string) => (n === 1 ? um : muitos
 </Base>
 
 <script>
+  // View transitions: o init roda de novo a cada página trocada — os
+  // elementos são novos e os binds antigos morrem junto com a página velha.
+  let controleBusca: AbortController | undefined;
+  function iniciarBusca() {
+  controleBusca?.abort();
+  controleBusca = new AbortController();
+  const sinal = controleBusca.signal;
   // Filtro da busca: tudo roda aqui no navegador, em cima da lista já montada.
   const campo = document.getElementById('campo-busca') as HTMLInputElement | null;
   const contagem = document.getElementById('contagem');
@@ -284,7 +291,7 @@ const plural = (n: number, um: string, muitos: string) => (n === 1 ? um : muitos
       marcadorAtivo = marcadorAtivo === chip.dataset.marcador ? '' : (chip.dataset.marcador ?? '');
       marcarChips();
       aplicar();
-    });
+    }, { signal: sinal });
   });
 
   tipos.forEach((botao) => {
@@ -292,10 +299,10 @@ const plural = (n: number, um: string, muitos: string) => (n === 1 ? um : muitos
       tipoAtivo = botao.dataset.tipo ?? '';
       marcarChips();
       aplicar();
-    });
+    }, { signal: sinal });
   });
 
-  campo?.addEventListener('input', aplicar);
+  campo?.addEventListener('input', aplicar, { signal: sinal });
 
   // Chegando de um link com ?q=, ?tag= ou ?tipo=
   const parametros = new URLSearchParams(location.search);
@@ -309,6 +316,9 @@ const plural = (n: number, um: string, muitos: string) => (n === 1 ? um : muitos
 
   marcarChips();
   aplicar();
+  }
+  document.addEventListener('astro:page-load', iniciarBusca);
+  iniciarBusca();
 </script>
 
 <style>

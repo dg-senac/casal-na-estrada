@@ -10,6 +10,8 @@ const html=fs.readFileSync('src/components/Acessibilidade.astro','utf8').split('
 const gatilhos='<button data-acesso-abrir hidden>Desktop</button><div id="menu-mobile"><button data-acesso-abrir hidden>Celular</button></div>';
 const dom=new JSDOM(gatilhos+html,{url:'https://fixture.invalid'});
 globalThis.window=dom.window;globalThis.document=dom.window.document;globalThis.localStorage=dom.window.localStorage;globalThis.Event=dom.window.Event;
+// Realm do jsdom: signal do AbortController precisa ser do mesmo mundo dos elementos.
+globalThis.AbortController=dom.window.AbortController;
 let eventos=0;window.addEventListener('acessibilidade:alterada',()=>eventos++);
 const d=document.querySelector('dialog');
 d.showModal=()=>d.setAttribute('open','');d.close=()=>{d.removeAttribute('open');d.dispatchEvent(new Event('close'));};

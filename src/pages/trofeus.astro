@@ -155,6 +155,8 @@ const ultima = ordenar(trofeus)[0];
 
 <script>
   import { iniciarFiltrosTrofeus } from '../lib/filtros-trofeus';
+  // View transitions: religa os filtros a cada página trocada.
+  document.addEventListener('astro:page-load', () => iniciarFiltrosTrofeus());
   iniciarFiltrosTrofeus();
 </script>
 <style>
