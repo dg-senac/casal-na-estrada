@@ -741,12 +741,84 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
 
   .pn-foto-item {
     display: grid;
-    grid-template-columns: 96px 1fr auto;
+    grid-template-columns: auto 96px 1fr auto;
     gap: 0.8rem;
     align-items: start;
     border: 1px solid var(--line);
     background: #f6f1e6;
     padding: 0.5rem;
+  }
+
+  .pn-foto-item__controles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .pn-foto-item__controles input[type='checkbox'] {
+    width: 18px;
+    height: 18px;
+  }
+
+  .pn-foto-item__pega {
+    cursor: grab;
+    font-size: 1rem;
+    line-height: 1;
+    color: var(--ink-mute);
+    padding: 0.2rem 0.35rem;
+    user-select: none;
+  }
+
+  .pn-foto-item__pega:active {
+    cursor: grabbing;
+  }
+
+  .pn-foto-item__seta {
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 0.8rem;
+    line-height: 1;
+    width: 28px;
+    height: 26px;
+    cursor: pointer;
+  }
+
+  .pn-foto-item__seta:hover {
+    background: var(--paper-3);
+  }
+
+  .pn-foto-item--indo {
+    opacity: 0.45;
+    outline: 2px dashed var(--rust);
+  }
+
+  .pn-fotos-lote {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.7rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px dashed var(--line-strong);
+    background: var(--paper-2);
+    font-family: var(--sans);
+    font-size: 0.8rem;
+  }
+
+  .pn-fotos-lote[hidden] {
+    display: none;
+  }
+
+  .pn-fotos-lote span {
+    margin-right: auto;
+    color: var(--ink-soft);
+  }
+
+  .pn-fotos-lote .pn-btn {
+    font-size: 0.75rem;
+    padding: 0.45rem 0.7rem;
   }
 
   .pn-foto-item img {
@@ -794,6 +866,13 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
     .pn-foto-item,
     .pn-video-item {
       grid-template-columns: 1fr;
+    }
+
+    /* No celular os controles viram uma fileira em cima da foto. */
+    .pn-foto-item__controles {
+      flex-direction: row;
+      justify-content: flex-start;
+      gap: 0.6rem;
     }
   }
 

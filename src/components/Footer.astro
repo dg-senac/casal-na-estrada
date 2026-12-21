@@ -33,6 +33,14 @@ import { url } from '../lib/url';
         <a href={url("/sobre#contato")}>Falar com a gente</a>
       </div>
 
+      <div class="foot__col">
+        <p class="foot__head">Avisos</p>
+        <p class="foot__nota" data-avisos-nota>
+          Um toque no celular quando sair post novo ou encontro confirmado.
+        </p>
+        <button class="foot__avisos" type="button" data-avisos hidden>🔔 Receber avisos</button>
+      </div>
+
       <div class="foot__col foot__col--contact">
         <p class="foot__head">Onde nos achar</p>
         <p class="foot__addr">Recife — Pernambuco<br />Brasil</p>
@@ -51,6 +59,118 @@ import { url } from '../lib/url';
   </div>
 </footer>
 
+<script>
+  // Avisos push: o visitante ativa daqui; o painel dispara quando publica.
+  const FUNCAO_INSCREVER = `${import.meta.env.PUBLIC_SUPABASE_URL}/functions/v1/push-inscrever`;
+
+  const bytesDeBase64Url = (b64: string) => {
+    const normal = b64.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(normal);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  };
+
+  let controleAvisos: AbortController | undefined;
+  async function iniciarAvisos() {
+    controleAvisos?.abort();
+    controleAvisos = new AbortController();
+    const sinal = controleAvisos.signal;
+    const botao = document.querySelector<HTMLButtonElement>('[data-avisos]');
+    const nota = document.querySelector<HTMLElement>('[data-avisos-nota]');
+    if (!botao) return;
+    botao.hidden = false;
+
+    const apagar = (mensagem: string) => {
+      if (nota) nota.textContent = mensagem;
+      botao.hidden = true;
+    };
+
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      apagar('Este navegador não permite avisos no celular.');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      apagar('Avisos bloqueados — libere nas permissões do navegador.');
+      return;
+    }
+
+    const situacao = async () => {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub && Notification.permission === 'granted') {
+        botao.textContent = '✓ Avisos ligados — toque para desligar';
+        botao.dataset.estado = 'ligado';
+      } else {
+        botao.textContent = '🔔 Receber avisos';
+        botao.dataset.estado = 'desligado';
+      }
+    };
+    await situacao();
+
+    botao.addEventListener(
+      'click',
+      () => {
+        if (sinal.aborted) return;
+        botao.disabled = true;
+        (async () => {
+          try {
+            if (botao.dataset.estado === 'ligado') {
+              const reg = await navigator.serviceWorker.ready;
+              const sub = await reg.pushManager.getSubscription();
+              const endpoint = sub?.endpoint;
+              await sub?.unsubscribe();
+              if (endpoint) {
+                await fetch(FUNCAO_INSCREVER, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ acao: 'remover', endpoint }),
+                });
+              }
+              if (nota) nota.textContent = 'Avisos desligados. É só pedir de novo.';
+              await situacao();
+              return;
+            }
+
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (!reg) {
+              if (nota) nota.textContent = 'Aguarde a página terminar de carregar e tente de novo.';
+              return;
+            }
+            const permissao = await Notification.requestPermission();
+            if (permissao !== 'granted') {
+              if (nota) nota.textContent = 'Permissão negada pelo navegador.';
+              return;
+            }
+            const resposta = await fetch(`${import.meta.env.BASE_URL}push-chave.json`.replace(/([^:]\/)\/+/g, '$1'));
+            const { chave } = await resposta.json();
+            const pronta = await navigator.serviceWorker.ready;
+            const sub = await pronta.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: bytesDeBase64Url(chave),
+            });
+            const enviado = await fetch(FUNCAO_INSCREVER, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ acao: 'inscrever', endpoint: sub.endpoint, keys: sub.toJSON().keys }),
+            });
+            if (!enviado.ok) throw new Error('recusado');
+            if (nota) nota.textContent = 'Pronto! Avisaremos aqui quando tiver novidade.';
+            await situacao();
+          } catch {
+            if (nota) nota.textContent = 'Não consegui ativar agora — tente de novo em instantes.';
+          } finally {
+            botao.disabled = false;
+          }
+        })();
+      },
+      { signal: sinal }
+    );
+  }
+  document.addEventListener('astro:page-load', () => iniciarAvisos().catch(() => {}));
+  iniciarAvisos().catch(() => {});
+</script>
+
 <style>
   .foot {
     background: var(--couro);
@@ -65,6 +185,42 @@ import { url } from '../lib/url';
     padding-block: 0.18rem;
     transition: color 0.2s ease;
     width: fit-content;
+  }
+
+  .foot__nota {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    margin: 0 0 0.6rem;
+    color: rgba(236, 229, 214, 0.6);
+  }
+
+  .foot__avisos {
+    appearance: none;
+    border: 1px solid rgba(236, 229, 214, 0.4);
+    background: transparent;
+    color: rgba(236, 229, 214, 0.92);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.55rem 0.85rem;
+    min-height: 44px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .foot__avisos:hover {
+    background: rgba(236, 229, 214, 0.12);
+    border-color: rgba(236, 229, 214, 0.7);
+  }
+
+  .foot__avisos[hidden] {
+    display: none;
+  }
+
+  .foot__avisos[data-estado='ligado'] {
+    border-color: #8fbf8f;
+    color: #cfe8cf;
   }
 
   .foot a:hover {
