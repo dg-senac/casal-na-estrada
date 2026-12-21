@@ -108,6 +108,24 @@ import { url } from '../lib/url';
     };
     await situacao();
 
+    // Auto-reparo: inscrição local sem linha no servidor (ex.: falha
+    // momentânea no momento de ativar) — reenvia em silêncio; o upsert é
+    // idempotente e o estado continua o mesmo.
+    if (botao.dataset.estado === 'ligado') {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) => reg?.pushManager.getSubscription())
+        .then((sub) => {
+          if (!sub) return;
+          return fetch(FUNCAO_INSCREVER, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ acao: 'inscrever', endpoint: sub.endpoint, keys: sub.toJSON().keys }),
+          });
+        })
+        .catch(() => {});
+    }
+
     botao.addEventListener(
       'click',
       () => {

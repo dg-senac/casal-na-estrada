@@ -64,7 +64,8 @@ Deno.serve(async (req) => {
   if (acao !== 'inscrever') return json({ erro: 'Ação desconhecida.' }, 400);
   if (!keys?.p256dh || !keys?.auth) return json({ erro: 'Chaves da assinatura faltando.' }, 400);
 
-  const { error } = await api('push_assinaturas', {
+  // return=minimal devolve corpo vazio — checar resp.ok em vez de .json().
+  const resp = await api('push_assinaturas', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({
@@ -75,6 +76,9 @@ Deno.serve(async (req) => {
       ultimo_erro: null,
     }),
   });
-  if (error) return json({ erro: 'Não consegui guardar a assinatura.' }, 500);
+  if (!resp.ok) {
+    const detalhe = (await resp.text()).slice(0, 300);
+    return json({ erro: 'Não consegui guardar a assinatura.', detalhe }, 500);
+  }
   return json({ ok: true });
 });
