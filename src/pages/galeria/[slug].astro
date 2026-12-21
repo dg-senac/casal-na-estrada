@@ -140,6 +140,7 @@ import { url } from '../../lib/url';
     <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Foto anterior">←</button>
     <figure class="lightbox__figure">
       <img src="" alt="" id="lightbox-img" />
+      <p class="lightbox__contador" id="lightbox-contador" aria-hidden="true"></p>
       <figcaption id="lightbox-cap"></figcaption>
     </figure>
     <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Próxima foto">→</button>
@@ -359,6 +360,18 @@ import { url } from '../../lib/url';
     text-align: center;
   }
 
+  .lightbox__contador {
+    position: absolute;
+    top: 1.45rem;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    letter-spacing: 0.2em;
+    color: rgba(236, 229, 214, 0.7);
+  }
+
   .lightbox__close,
   .lightbox__nav {
     position: absolute;
@@ -391,6 +404,8 @@ import { url } from '../../lib/url';
     font-size: 1.1rem;
     padding: 0.7rem 0.85rem;
     letter-spacing: 0;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .lightbox__nav--prev {
@@ -439,6 +454,7 @@ import { url } from '../../lib/url';
   const box = document.getElementById('lightbox') as HTMLElement | null;
   const img = document.getElementById('lightbox-img') as HTMLImageElement | null;
   const cap = document.getElementById('lightbox-cap');
+  const cont = document.getElementById('lightbox-contador');
   const btnClose = box?.querySelector<HTMLButtonElement>('.lightbox__close');
   const btnPrev = box?.querySelector<HTMLButtonElement>('.lightbox__nav--prev');
   const btnNext = box?.querySelector<HTMLButtonElement>('.lightbox__nav--next');
@@ -456,6 +472,14 @@ import { url } from '../../lib/url';
       img.alt = btn.dataset.legenda || `Foto ${atual + 1}`;
     }
     if (cap) cap.textContent = btn.dataset.legenda ?? '';
+    if (cont) cont.textContent = `${String(atual + 1).padStart(2, '0')} / ${String(botoes.length).padStart(2, '0')}`;
+    // Pré-carrega as vizinhas: next/swipe cai direto na foto já pronta.
+    const pre = (i: number) => {
+      const fonte = botoes[(i + botoes.length) % botoes.length]?.dataset.src;
+      if (fonte) new Image().src = fonte;
+    };
+    pre(atual + 1);
+    pre(atual - 1);
   };
 
   const abre = (i: number) => {
@@ -481,6 +505,32 @@ import { url } from '../../lib/url';
   box?.addEventListener('click', (e) => {
     if (e.target === box) fecha();
   });
+
+  // Swipe no celular: arrasta pra lado e passa a foto.
+  let toqueX = 0;
+  let toqueY = 0;
+  box?.addEventListener(
+    'touchstart',
+    (ev) => {
+      const t = ev.changedTouches[0];
+      toqueX = t.clientX;
+      toqueY = t.clientY;
+    },
+    { passive: true, signal: sinal }
+  );
+  box?.addEventListener(
+    'touchend',
+    (ev) => {
+      if (!box || box.hidden) return;
+      const t = ev.changedTouches[0];
+      const dx = t.clientX - toqueX;
+      const dy = t.clientY - toqueY;
+      if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        mostra(dx < 0 ? atual + 1 : atual - 1);
+      }
+    },
+    { passive: true, signal: sinal }
+  );
 
   document.addEventListener('keydown', (e) => {
     if (!box || box.hidden) return;

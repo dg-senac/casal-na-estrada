@@ -425,7 +425,7 @@ const ABAS = ['diario', 'galeria', 'trofeus', 'encontros'];
 let usuario = null;
 let mfaAtivo = false;
 let abrirSeguranca = () => {};
-let secaoAtual = 'diario';
+let secaoAtual = 'inicio';
 let consultaListaAtual = 0;
 let editando = null; // registro em edição (ou null para novo)
 
@@ -509,6 +509,9 @@ function telaPainel() {
       </div>
     </header>
     <nav class="pn-abas" id="pn-abas">
+      <button class="pn-aba" type="button" data-aba="inicio" aria-current="${
+        secaoAtual === 'inicio'
+      }">Início</button>
       ${ABAS.map(
         (s) =>
           `<button class="pn-aba" type="button" data-aba="${s}" aria-current="${
@@ -573,11 +576,13 @@ function telaPainel() {
     document.querySelectorAll('.pn-aba').forEach((b) => {
       b.setAttribute('aria-current', String(b.dataset.aba === secaoAtual));
     });
-    if (secaoAtual === 'aniversario') painelAniversario(); // TEMPORÁRIO: aba do aniversário
+    if (secaoAtual === 'inicio') homePainel();
+    else if (secaoAtual === 'aniversario') painelAniversario(); // TEMPORÁRIO: aba do aniversário
     else lista();
   });
 
-  lista();
+  if (secaoAtual === 'inicio') homePainel();
+  else lista();
   conferirPublicacao();
 }
 
@@ -587,11 +592,157 @@ function carregando(texto = 'Carregando…') {
   area().innerHTML = `<p class="pn-carregando">${esc(texto)}</p>`;
 }
 
+// ---------------------------------------------------------------- início
+
+/**
+ * Aba Início: atalhos de publicação, números do acervo e o próximo encontro.
+ * É uma aba especial (fora do SECOES, como o "20 anos"): não tem tabela.
+ */
+async function homePainel() {
+  const rodada = ++consultaListaAtual;
+  const conta = usuario?.id;
+  carregando('Abrindo o início…');
+
+  // Consultas defensivas: se o banco falhar (ou o acesso mudar), a home
+  // continua abrindo com os atalhos — só os números ficam de fora.
+  let contagens = [];
+  try {
+    contagens = await Promise.all(
+      Object.entries(SECOES).map(async ([chave, cfg]) => {
+        const [total, fora] = await Promise.all([
+          supabase.from(cfg.tabela).select('*', { count: 'exact', head: true }),
+          supabase.from(cfg.tabela).select('*', { count: 'exact', head: true }).eq('publicado', false),
+        ]);
+        return { chave, cfg, count: total.count ?? 0, rascunhos: fora.count ?? 0 };
+      })
+    );
+  } catch {
+    contagens = [];
+  }
+
+  let proximos = null;
+  try {
+    const consulta = await supabase
+      .from(SECOES.encontros.tabela)
+      .select('id, nome, inicio, cidade, uf, confirmado')
+      .eq('cancelado', false)
+      .eq('publicado', true)
+      .gte('inicio', new Date().toISOString().slice(0, 10))
+      .order('inicio', { ascending: true })
+      .limit(1);
+    proximos = consulta.data ?? null;
+  } catch {
+    proximos = null;
+  }
+
+  if (rodada !== consultaListaAtual || !usuario || usuario.id !== conta || !area()) return;
+
+  const proximo = proximos?.[0] ?? null;
+  const dataProximo = proximo
+    ? new Date(`${proximo.inicio}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+        day: '2-digit', month: 'long', year: 'numeric',
+      })
+    : '';
+
+  area().innerHTML = `
+    <div class="pn-cabeca">
+      <div>
+        <h2>Início</h2>
+        <p>Atalhos, números do acervo e o que vem por aí</p>
+      </div>
+    </div>
+    <div class="pn-home">
+      <section class="pn-home__bloco">
+        <h3>Publicar</h3>
+        <div class="pn-home__atalhos">
+          ${ABAS.map(
+            (chave) => `
+            <button class="pn-btn pn-home__atalho" type="button" data-inicio-ir="${chave}">
+              + Nova ${SECOES[chave].singular}
+            </button>`
+          ).join('')}
+        </div>
+      </section>
+
+      <section class="pn-home__bloco">
+        <h3>Acervo</h3>
+        ${
+          contagens.length
+            ? `<ul class="pn-home__numeros">
+          ${contagens
+            .map(
+              (c) => `
+            <li>
+              <b>${c.count}</b>
+              <span>${c.cfg.plural}</span>
+              ${c.rascunhos ? `<em>${c.rascunhos} fora do ar</em>` : ''}
+            </li>`
+            )
+            .join('')}
+        </ul>`
+            : `<p class="pn-home__proximo">Os números do acervo não puderam ser carregados agora. Atualize a página.</p>`
+        }
+      </section>
+
+      <section class="pn-home__bloco">
+        <h3>Próximo encontro</h3>
+        ${
+          proximo
+            ? `
+          <p class="pn-home__proximo">
+            <b>${esc(proximo.nome)}</b><br />
+            ${dataProximo} · ${esc(proximo.cidade ?? '')}${proximo.uf ? ` — ${esc(proximo.uf)}` : ''}
+            ${!proximo.confirmado ? '<br /><span class="pn-selo">a confirmar</span>' : ''}
+          </p>
+          <a class="pn-btn pn-btn--claro" href="${BASE}encontros/#encontro-${encodeURIComponent(
+              proximo.id
+            )}" target="_blank" rel="noopener">Ver na agenda ↗</a>`
+            : `<p class="pn-home__proximo">Nenhum encontro futuro na agenda ainda.</p>`
+        }
+      </section>
+
+      <section class="pn-home__bloco">
+        <h3>Manutenção</h3>
+        <div class="pn-home__atalhos">
+          <button class="pn-btn pn-btn--claro" type="button" data-inicio-acao="publicar">Publicar agora</button>
+          <button class="pn-btn pn-btn--claro" type="button" data-inicio-acao="revisao">Revisão editorial</button>
+          <button class="pn-btn pn-btn--claro" type="button" data-inicio-acao="backup">Backup</button>
+        </div>
+      </section>
+    </div>
+    <p class="pn-aviso">Ao salvar, o site publica sozinho em cerca de <strong>1 minuto</strong>.</p>
+  `;
+
+  area().querySelectorAll('[data-inicio-ir]').forEach((botao) =>
+    botao.addEventListener('click', () => {
+      secaoAtual = botao.dataset.inicioIr;
+      editando = null;
+      document.querySelectorAll('.pn-aba').forEach((b) =>
+        b.setAttribute('aria-current', String(b.dataset.aba === secaoAtual))
+      );
+      formulario(null);
+    })
+  );
+  area().querySelectorAll('[data-inicio-acao]').forEach((botao) =>
+    botao.addEventListener('click', () => {
+      const id = { publicar: 'pn-publicar', revisao: 'pn-revisao', backup: 'pn-backup' }[
+        botao.dataset.inicioAcao
+      ];
+      document.getElementById(id)?.click();
+    })
+  );
+}
+
 // ---------------------------------------------------------------- listagem
 
 async function lista() {
   const rodadaLista = ++consultaListaAtual;
   const cfgSecao = SECOES[secaoAtual];
+  // Aba Início não tem tabela: se cair aqui por engano, volta pra ela.
+  if (!cfgSecao?.tabela) {
+    homePainel();
+    return;
+  }
   const contaConsulta = usuario?.id;
   carregando();
 

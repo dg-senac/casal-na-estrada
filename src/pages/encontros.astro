@@ -7,6 +7,7 @@ import { site } from '../data/site';
 import { limitesEncontro, estadoEncontro } from '../lib/tempo-encontros';
 import { categoriaEncontro } from '../lib/categorias-encontros.js';
 import { urlGoogleAgenda } from '../lib/calendario-encontros';
+import municipios from '../data/municipios.json';
 
 // Um único cálculo de limites por encontro no build, reutilizado em toda a página.
 const todos = (await carregarEncontros())
@@ -47,6 +48,22 @@ const dadosContagem = todos.filter(e => e.data.confirmado && !e.data.cancelado).
   ...e.limites, nome: e.data.nome,
   local: `${e.data.cidade} — ${e.data.uf}`, uf: e.data.uf.trim().toUpperCase(),
 }));
+
+// Mapa: encontros que ainda não passaram, com coordenadas do cadastro de
+// municípios ([[nome, uf, lat, lng], ...]). Cidade sem cadastro fica só na lista.
+const coordenadasMunicipio = new Map(
+  (municipios as [string, string, number, number][]).map((m) => [`${m[0]}|${m[1]}`, [m[2], m[3]] as [number, number]])
+);
+const pontosMapa = todos
+  .filter((e) => !e.data.cancelado && estado(e) !== 'passado')
+  .map((e) => {
+    const chave = `${(e.data.cidade ?? '').trim()}|${(e.data.uf ?? '').trim().toUpperCase()}`;
+    const coords = coordenadasMunicipio.get(chave);
+    return coords
+      ? { id: e.id, nome: e.data.nome, cidade: e.data.cidade, uf: e.data.uf.trim().toUpperCase(), coords }
+      : null;
+  })
+  .filter((p): p is { id: string; nome: string; cidade: string; uf: string; coords: [number, number] } => p !== null);
 
 const dia = (d: Date) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit' }).format(d);
 const mes = (d: Date) =>
@@ -127,6 +144,17 @@ const completo = (d: Date) =>
     ))}
   </nav>
   <p class="wrap categoria-vazia" data-categoria-vazia role="status" hidden></p>
+
+  {pontosMapa.length > 0 && (
+    <section class="section section--tight" aria-label="Mapa dos encontros">
+      <div class="wrap">
+        <p class="eyebrow">De onde a gente passa</p>
+        <h2 class="grupo-titulo">Encontros no mapa</h2>
+        <div class="mapa-encontros" id="mapa-encontros" data-pontos={JSON.stringify(pontosMapa)}></div>
+        <p class="mapa-encontros__status" data-mapa-status role="status"></p>
+      </div>
+    </section>
+  )}
 
   {grupos.map(grupo => (
   <section class="section section--tight" data-grupo={grupo.id} hidden={grupo.itens.length === 0}>
@@ -362,6 +390,89 @@ const completo = (d: Date) =>
   iniciarAgenda();
 </script>
 
+<script>
+  // Mapa dos encontros: um pin por cidade (coords do cadastro de municípios).
+  // Clicar no pin cai no card do encontro (#encontro-id), que já abre a
+  // categoria certa e rola até lá via hashchange.
+  import L from 'leaflet';
+  import 'leaflet/dist/leaflet.css';
+
+  type PontoMapa = { id: string; nome: string; cidade: string; uf: string; coords: [number, number] };
+  let controleMapaEncontros: AbortController | undefined;
+  let mapaEncontros: L.Map | undefined;
+  function iniciarMapaEncontros() {
+    controleMapaEncontros?.abort();
+    controleMapaEncontros = new AbortController();
+    const sinal = controleMapaEncontros.signal;
+    void sinal;
+    mapaEncontros?.remove();
+    mapaEncontros = undefined;
+
+    const caixa = document.getElementById('mapa-encontros');
+    const status = document.querySelector<HTMLElement>('[data-mapa-status]');
+    if (!caixa) return;
+    let pontos: PontoMapa[] = [];
+    try {
+      pontos = JSON.parse(caixa.dataset.pontos ?? '[]');
+    } catch {
+      pontos = [];
+    }
+    if (!pontos.length) {
+      caixa.hidden = true;
+      if (status) status.textContent = 'Sem encontros futuros com localização no mapa agora.';
+      return;
+    }
+    try {
+      const mapa = L.map(caixa, { scrollWheelZoom: false });
+      mapaEncontros = mapa;
+      const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapa);
+      tiles.on('tileerror', () => {
+        if (status) status.textContent = 'Parte do mapa-base não carregou — a lista abaixo está completa.';
+      });
+      const limites = L.latLngBounds([]);
+      for (const p of pontos) {
+        limites.extend(p.coords);
+        const rotulo = document.createElement('span');
+        rotulo.textContent = `${p.nome} — ${p.cidade}/${p.uf}`;
+        L.marker(p.coords, {
+          title: `${p.nome}: ver na agenda`,
+          icon: L.divIcon({
+            className: 'pin-encontros',
+            html: '<span aria-hidden="true">📍</span>',
+            iconSize: [30, 30],
+            iconAnchor: [15, 26],
+          }),
+        })
+          .addTo(mapa)
+          .bindTooltip(rotulo)
+          .on('click', () => {
+            window.location.hash = `encontro-${encodeURIComponent(p.id)}`;
+          });
+      }
+      if (limites.isValid()) {
+        mapa.fitBounds(limites, {
+          padding: [30, 30],
+          maxZoom: 12,
+          animate:
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+            !document.documentElement.hasAttribute('data-reduzir-movimento'),
+        });
+      }
+      if (status) {
+        status.textContent = `${pontos.length} ${pontos.length === 1 ? 'encontro marcado' : 'encontros marcados'} no mapa. Toque num pin para abrir o encontro na lista.`;
+      }
+    } catch {
+      caixa.hidden = true;
+      if (status) status.textContent = 'Mapa indisponível — a lista abaixo mostra todos os encontros.';
+    }
+  }
+  document.addEventListener('astro:page-load', iniciarMapaEncontros);
+  iniciarMapaEncontros();
+</script>
+
 <style>
   .filtro-estado { padding-top: 1.5rem; }
   .filtro-estado label { display: block; margin-bottom: .5rem; }
@@ -424,6 +535,25 @@ const completo = (d: Date) =>
   .categoria span { margin-left: 0.5rem; font-variant-numeric: tabular-nums; }
   .categoria-vazia { padding-block: 1.5rem 3rem; color: var(--ink-soft); }
   .grupo-titulo { font-family: var(--serif); font-size: 1.7rem; margin-bottom: 1rem; }
+  .mapa-encontros {
+    height: clamp(300px, 45vh, 440px);
+    border: 1px solid var(--line-strong);
+    background: var(--paper-2);
+    z-index: 0;
+  }
+  .mapa-encontros__status {
+    margin-top: 0.6rem;
+    font-size: 0.84rem;
+    color: var(--ink-soft);
+  }
+  :global(.pin-encontros) {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    cursor: pointer;
+  }
 
   [data-grupo][hidden], [data-secao-contagem][hidden], [data-relogio][hidden], .evento__acao[hidden] { display: none; }
   .evento__estado { font: 600 .66rem var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
