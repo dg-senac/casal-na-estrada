@@ -17,6 +17,7 @@ const json = (dados, status = 200) =>
   });
 
 Deno.serve(async (req) => {
+  try {
   if (req.method === 'OPTIONS') return new Response(null, { headers: COR });
   if (req.method !== 'POST') return json({ erro: 'Método não permitido.' }, 405);
 
@@ -90,4 +91,7 @@ Deno.serve(async (req) => {
   );
 
   return json({ enviadas, mortas, total: (subs ?? []).length });
+  } catch (e) {
+    return json({ erro: String(e?.message ?? e), detalhe: String(e?.stack ?? '').slice(0, 600) }, 500);
+  }
 });
