@@ -346,7 +346,7 @@ const workerInterno = {
         ? 'Sucesso: sessão validada, conta administradora autorizada e segundo fator confirmado. Nenhuma alteração foi feita.'
         : 'Acesso negado ou validação indisponível. É necessária uma conta administradora com segundo fator.',acesso.autorizado?200:403);
     }
-    if (url.pathname === '/login-teste') {
+    if (url.pathname === '/controle') {
       const nonce = crypto.randomUUID().replaceAll('-','');
       const config = JSON.stringify({url:SUPABASE,key:chave}).replaceAll('<','\\u003c');
       return resposta(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Controle de emergência — Casal na Estrada</title>

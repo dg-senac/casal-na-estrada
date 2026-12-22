@@ -20,7 +20,7 @@ export function instalarEmergenciaAdmin({documento=document,origem=location.orig
   const status=documento.createElement('p');status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.className='pn-emergencia-status';
   const confirmar=documento.createElement('button');confirmar.type='button';confirmar.className='pn-btn pn-emergencia-confirmar';confirmar.textContent='Ativar manutenção e copiar cadastros';
   const fechar=documento.createElement('button');fechar.type='button';fechar.className='pn-btn pn-btn--claro';fechar.textContent='Cancelar';fechar.autofocus=true;
-  const painel=documento.createElement('a');painel.href='/login-teste';painel.textContent='Abrir controle protegido para conferir cópia ou reabrir →';painel.className='pn-emergencia-recuperacao';
+  const painel=documento.createElement('a');painel.href='/controle';painel.textContent='Abrir controle protegido para conferir cópia ou reabrir →';painel.className='pn-emergencia-recuperacao';
   const acoes=documento.createElement('div');acoes.className='pn-emergencia-acoes';acoes.append(confirmar,fechar);
   dialogo.append(etiqueta,titulo,aviso,destaque,limites,acoes,painel,status);documento.body.append(dialogo);
   let iniciou=false,ocupado=false;

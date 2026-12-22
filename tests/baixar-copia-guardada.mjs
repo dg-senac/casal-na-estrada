@@ -22,7 +22,7 @@ assert.equal((await conferirBackup(new Request(url),config,db,fetcher)).status,4
 const semToken=req();semToken.headers.delete('Authorization');assert.equal((await conferirBackup(semToken,config,db,fetcher)).status,403);
 const cruzada=req();cruzada.headers.set('Origin','https://outro.invalid');assert.equal((await conferirBackup(cruzada,config,db,fetcher)).status,403);assert.equal(leituras,antes);
 const env={DB:db,SUPABASE_URL:config.supabaseUrl,SUPABASE_ANON_KEY:config.chavePublica};
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),env)).text();new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);assert.match(html,/id="baixar-guardada"/);
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),env)).text();new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);assert.match(html,/id="baixar-guardada"/);
 assert.equal((await worker.fetch(new Request(url),env)).status,405);
 const orig=globalThis.fetch;globalThis.fetch=fetcher;linha={pacote,sha256:JSON.parse(pacote).sha256};
 try{r=await worker.fetch(req(),env);assert.equal(r.status,200);assert.equal(await r.text(),pacote);}finally{globalThis.fetch=orig;}

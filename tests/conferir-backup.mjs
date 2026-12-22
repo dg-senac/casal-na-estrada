@@ -17,6 +17,6 @@ linha=null;assert.equal((await conferirBackup(req(),config,db,fetcher)).status,4
 const antes=leituras;assert.equal((await conferirBackup(new Request(url),config,db,fetcher)).status,405);
 assert.equal((await conferirBackup(new Request(url,{method:'POST'}),config,db,fetcher)).status,403);
 const semToken=req();semToken.headers.delete('Authorization');assert.equal((await conferirBackup(semToken,config,db,fetcher)).status,403);assert.equal(leituras,antes);
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),{SUPABASE_URL:config.supabaseUrl,SUPABASE_ANON_KEY:config.chavePublica})).text();
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),{SUPABASE_URL:config.supabaseUrl,SUPABASE_ANON_KEY:config.chavePublica})).text();
 new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);assert.match(html,/id="conferir"/);
 console.log('Conferência: checksum recalculado, adulteração e hash divergente recusados, ausente, autorização, sem escrita/exposição e script do bundle aprovados. Só mocks.');

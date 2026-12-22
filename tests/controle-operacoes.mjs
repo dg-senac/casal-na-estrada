@@ -25,6 +25,6 @@ trava=null;falhaInicio=false;falhaFim=true;
 assert.equal((await controlarOperacao(req(),env,async()=>new Response('ocorreu'),fetcher)).status,503);assert(trava);
 trava=null;falhaFim=false;
 const semToken=req();semToken.headers.delete('Authorization');assert.equal((await controlarOperacao(semToken,env,()=>{throw Error('não');},fetcher)).status,403);assert.equal(trava,null);
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),env)).text();assert.match(html,/Controle de operações ativo/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),env)).text();assert.match(html,/Controle de operações ativo/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
 assert.equal((await worker.fetch(new Request('https://teste.invalid/api/reabrir-teste'),env)).status,405);
 console.log('Controle: concorrência bloqueada, retomada sequencial, histórico de início/fim/falha, falhas de auditoria fechadas, autenticação e bundle/browser aprovados. Mocks locais.');
