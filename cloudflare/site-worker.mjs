@@ -30,13 +30,19 @@ const worker = {
   if(['/api/midia-inventario','/api/midia-arquivo'].includes(url.pathname))return tratarMidiaBackup(request,env);
   if(['/_backup-assets.json','/_revisao-publicada.json'].includes(url.pathname))return new Response('Não encontrado.',{status:404,headers:{'Cache-Control':'no-store'}});
   // Rotas mínimas do controle continuam disponíveis mesmo com páginas bloqueadas.
-  // /admin original também é bloqueado na manutenção; /login-teste permite reabrir.
+  // /login-teste permite reabrir; /admin fica vivo na manutenção (regra abaixo).
   if(rotasPainel.has(url.pathname))return painel.fetch(request,env);
   if(url.pathname.startsWith('/api/'))return new Response('Não encontrado.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
   if(!['GET','HEAD'].includes(request.method))return new Response('Método não permitido.',{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
+  // Manutenção cobre só o site público. O painel do casal (/admin), os
+  // bundles dele (/_astro), os favicons e a mídia protegida (assinada por
+  // HMAC com prazo) seguem acessíveis: entrar exige login+MFA e o público
+  // não recebe link para cá — separação por segurança, não por URL escondida.
+  const rotaAdmin=url.pathname==='/admin'||url.pathname.startsWith('/admin/');
+  const livreDaManutencao=rotaAdmin||url.pathname.startsWith('/_astro/')||url.pathname.startsWith('/favicon')||url.pathname.startsWith('/midia-protegida/');
   let estado;
-  try{estado=await env.DB.prepare('SELECT manutencao FROM estado_site WHERE id = 1').first();}catch{return manutencao();}
-  if(estado?.manutencao!==0)return manutencao();
+  try{estado=await env.DB.prepare('SELECT manutencao FROM estado_site WHERE id = 1').first();}catch{estado=undefined;}
+  if(!livreDaManutencao&&(!estado||estado.manutencao!==0))return manutencao();
   if(url.pathname==='/conteudo-build.json')return servirConteudoBuildCandidato(request,env);
   if(url.pathname.startsWith('/midia-protegida/'))return servirMidiaProtegida(request,env);
   if(!env.ASSETS)return manutencao();
