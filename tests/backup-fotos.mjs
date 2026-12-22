@@ -32,7 +32,7 @@ grande=true;assert.equal((await tratarMidiaBackup(req(),env,fetcher)).status,503
 const semToken=req();semToken.headers.delete('Authorization');assert.equal((await tratarMidiaBackup(semToken,env,fetcher)).status,403);
 const origem=req();origem.headers.set('Origin','https://outro.invalid');assert.equal((await tratarMidiaBackup(origem,env,fetcher)).status,403);
 assert.equal((await tratarMidiaBackup(new Request('https://teste.invalid/api/midia-inventario'),env,fetcher)).status,405);
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),env)).text();assert.match(html,/id="baixar-fotos"/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),env)).text();assert.match(html,/id="baixar-fotos"/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
 assert.equal((await worker.fetch(new Request('https://teste.invalid/_backup-assets.json'),env)).status,404);
 const pasta=mkdtempSync(join(tmpdir(),'zip-fotos-'));try{
  const zip=montarZipFotos([{nome:'repositorio/'+nome,bytes},{nome:'midia-rascunhos/v1/privada.webp',bytes},{nome:'manifesto.json',bytes:new TextEncoder().encode('{"ficticio":true}')}]);

@@ -11,7 +11,7 @@ import {fotosGuardadas} from './fotos-guardadas.mjs';
 /** Teste paralelo do site completo. Não é migração do GitHub Pages. */
 import painel from '../experiments/emergencia/worker-fotos-teste.mjs';
 import {tratarMidiaBackup} from './midia-backup.mjs';
-const rotasPainel=new Set(['/login-teste','/api/verificar','/api/emergencia-real','/api/emergencia-teste','/api/reabrir-teste','/api/exportar-editorial','/api/conferir-backup','/api/baixar-backup']);
+const rotasPainel=new Set(['/controle','/api/verificar','/api/emergencia-real','/api/emergencia-teste','/api/reabrir-teste','/api/exportar-editorial','/api/conferir-backup','/api/baixar-backup']);
 function manutencao(){const nonce=crypto.randomUUID().replaceAll('-','');return new Response(paginaManutencao.replaceAll('__NONCE__',nonce),{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'300','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':`default-src 'none'; style-src 'nonce-${nonce}'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});}
 
 const worker = {
@@ -30,7 +30,9 @@ const worker = {
   if(['/api/midia-inventario','/api/midia-arquivo'].includes(url.pathname))return tratarMidiaBackup(request,env);
   if(['/_backup-assets.json','/_revisao-publicada.json'].includes(url.pathname))return new Response('Não encontrado.',{status:404,headers:{'Cache-Control':'no-store'}});
   // Rotas mínimas do controle continuam disponíveis mesmo com páginas bloqueadas.
-  // /login-teste permite reabrir; /admin fica vivo na manutenção (regra abaixo).
+  // /controle permite reabrir; /admin fica vivo na manutenção (regra abaixo).
+  // Renomeio: /login-teste virou /controle — o endereço antigo redireciona.
+  if(url.pathname==='/login-teste')return Response.redirect(new URL('/controle',request.url),308);
   if(rotasPainel.has(url.pathname))return painel.fetch(request,env);
   if(url.pathname.startsWith('/api/'))return new Response('Não encontrado.',{status:404,headers:{'Cache-Control':'no-store','X-Robots-Tag':'noindex'}});
   if(!['GET','HEAD'].includes(request.method))return new Response('Método não permitido.',{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});

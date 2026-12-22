@@ -50,7 +50,7 @@ try{
  assert.equal((await executar(origem+'/media/foto.txt')).status,503);
  assert.equal((await executar(origem+'/midia-protegida/midia/ficticia.jpg')).status,503);assert.equal(imagensAssinadas,0);
  assert.equal((await db.prepare('SELECT count(*) AS n FROM backups_editoriais_reais').first()).n,1);
- assert.equal((await executar(origem+'/login-teste')).status,200);
+ assert.equal((await executar(origem+'/controle')).status,200);
  assert.equal((await executar(origem+'/api/reabrir-teste',options())).status,200);
  assert.equal((await executar(origem+'/')).status,200);
  assert.equal((await executar(origem+'/media/foto.txt')).status,200);

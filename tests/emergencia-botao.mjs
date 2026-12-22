@@ -12,7 +12,7 @@ falha=true;assert.equal((await emergenciaTeste(db,'outro')).backup,'falhou');ass
 await assert.rejects(emergenciaTeste({prepare(){return {run:async()=>({meta:{changes:0}})};}},id));
 const env={DB:db,SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_ficticia'};
 const req=(path,opts={})=>new Request('https://teste.invalid'+path,opts);
-const html=await (await worker.fetch(req('/login-teste'),env)).text();
+const html=await (await worker.fetch(req('/controle'),env)).text();
 new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
 for(const rota of ['/api/emergencia-teste','/api/reabrir-teste']){
  assert.equal((await worker.fetch(req(rota),env)).status,405);

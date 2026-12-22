@@ -29,7 +29,7 @@ const antes=contagem;assert.equal((await emergenciaReal(req(6),config,db,fetcher
 ativo=false;assert.equal((await emergenciaReal(new Request('https://teste.invalid/api/emergencia-real',{method:'POST',headers:{Origin:'https://teste.invalid','X-Teste-Id':uuid(9)}}),config,db,fetcher)).status,403);assert.equal(ativo,false);
 assert.equal((await emergenciaReal(req(),{...config,habilitado:false},db,fetcher)).status,503);assert.equal(ativo,false);
 const env={DB:db,SUPABASE_URL:projeto,SUPABASE_ANON_KEY:config.chavePublica};
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),env)).text();
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),env)).text();
 assert.match(html,/id="backup-real"/);assert.doesNotMatch(html,/nem copia dados reais do Supabase/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
 assert.equal((await worker.fetch(new Request('https://teste.invalid/api/emergencia-real'),env)).status,405);
 console.log('Backup D1 local: autorização, bloqueio antes da captura, cópia íntegra, repetição sem sobrescrita, falha mantém bloqueio, teto de 5 e script completo aprovados. Só mocks.');

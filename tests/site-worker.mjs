@@ -20,10 +20,13 @@ assert.equal((await worker.fetch(new Request('https://teste.invalid/admin/'),env
 assert.equal((await worker.fetch(new Request('https://teste.invalid/',{method:'POST'}),env)).status,405);
 assert.equal((await worker.fetch(new Request('https://teste.invalid/api/inexistente'),env)).status,404);
 const painelEnv={...env,SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_ficticia'};
-manutencao=1;assert.equal((await worker.fetch(new Request('https://teste.invalid/login-teste'),painelEnv)).status,200);
+manutencao=1;assert.equal((await worker.fetch(new Request('https://teste.invalid/controle'),painelEnv)).status,200);
 assert.equal((await worker.fetch(new Request('https://teste.invalid/api/reabrir-teste'),painelEnv)).status,405);
+// Endereço antigo do protótipo redireciona para o novo nome.
+const antiga=await worker.fetch(new Request('https://teste.invalid/login-teste'),painelEnv);
+assert.equal(antiga.status,308);assert.equal(antiga.headers.get('location'),'https://teste.invalid/controle');
 console.log('Site paralelo: asset normal, público bloqueado na manutenção, painel do casal e bundles dele acessíveis, falha fechada, painel de recuperação preservado e noindex/no-store aprovados. Não bloqueia origem Pages ou Supabase.');
 
 const publicoEnv={...env,PUBLIC_SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',PUBLIC_SUPABASE_ANON_KEY:'sb_publishable_ficticia'};
-assert.equal((await worker.fetch(new Request('https://teste.invalid/login-teste'),publicoEnv)).status,200);
+assert.equal((await worker.fetch(new Request('https://teste.invalid/controle'),publicoEnv)).status,200);
 console.log('Runtime: nomes PUBLIC_* já cadastrados também abrem painel, sem reduzir autorização.');

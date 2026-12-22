@@ -83,7 +83,7 @@ Não gerar outras chaves nem trocar os segredos existentes para fazer um teste. 
 ## Admin, manutenção e recuperação
 
 - **`/admin/`:** editar conteúdo, solicitar publicação e acionar **Emergência**.
-- **`/login-teste`:** controle separado, com login administrativo e segundo fator. Permanece disponível quando o admin e o site são bloqueados. O nome da rota é histórico, não uma proteção por obscuridade.
+- **`/controle`:** controle separado, com login administrativo e segundo fator. Permanece disponível quando o admin e o site são bloqueados. O endereço antigo `/login-teste` redireciona para cá (era o nome do protótipo antigo).
 - A emergência bloqueia novas entregas pelo Worker e tenta copiar cadastros; a aba então tenta copiar fotos. **Manter a aba aberta**, guardar o ID e conferir o resultado. Em erro/timeout, não repetir cegamente: retomar com o mesmo ID no controle.
 - **Reabrir site** exige confirmação no controle. Limpar a sessão da página remove memória local, não revoga outras sessões Supabase.
 - Conteúdo editorial REST e leitura pública antiga de Storage foram restringidos; bucket `midia` é privado. Canais assinados verificam publicação e manutenção. Não restaurar policies públicas como atalho para uma falha de imagem.
@@ -127,7 +127,7 @@ Endereço pretendido: `https://casal-na-estrada.douglasmarista02.workers.dev`.
 1. Renomear o Worker existente para `casal-na-estrada` no painel, se o nome estiver disponível. Não criar/apagar Worker nem mudar o D1 por engano. Confirmar bindings, variáveis e segredos existentes preservados, sem copiar valores para chat/Git.
 2. A revisão desta alteração está na branch `arena/1b4a29e7-casal-na-estrada`. O painel de Builds precisa usar a branch que contém essa revisão; o Deploy Hook também deve apontar para ela enquanto essa for a fonte ativa. Não presumir que mudar código altera configuração no painel.
 3. Compilar/publicar depois da renomeação: o canal de build usa o novo host. Antes do novo endereço existir, build falhar é esperado; não habilitar fallback público. Não fazer deploy desta revisão sobre o Worker antigo antes de planejar a renomeação, pois o nome no wrangler define o destino.
-4. Após Ready, conferir páginas/fotos/admin e controle `/login-teste`, cron e Publicar agora. Só então divulgar novo endereço. O código não implementa redirect do antigo; o funcionamento ou desaparecimento dele depende da plataforma. Histórico de backups e referências de imagens antigas continuam reconhecidos sem autorizar envio de sessão admin ao host antigo.
+4. Após Ready, conferir páginas/fotos/admin e controle `/controle`, cron e Publicar agora. Só então divulgar novo endereço. O código não implementa redirect do antigo; o funcionamento ou desaparecimento dele depende da plataforma. Histórico de backups e referências de imagens antigas continuam reconhecidos sem autorizar envio de sessão admin ao host antigo.
 
 A manutenção não deve estar ativa na compilação. Mudança de nome não concede permissão para trocar segredos, criar banco ou contratar plano. Se o painel não oferecer renomeação, parar e avaliar a alternativa sem excluir o Worker existente.
 

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import {JSDOM,VirtualConsole} from 'jsdom';
 import worker from '../cloudflare/site-worker.mjs';
 let chamadas=0;
-const r=await worker.fetch(new Request('https://controle.invalid/login-teste'),{SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_fixture',DB:{prepare(){throw Error('Login não deve consultar/gravar D1');}}});
+const r=await worker.fetch(new Request('https://controle.invalid/controle'),{SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_fixture',DB:{prepare(){throw Error('Login não deve consultar/gravar D1');}}});
 assert.equal(r.status,200);const html=await r.text(),csp=r.headers.get('Content-Security-Policy');
 const erros=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>erros.push(e.message));
-const dom=new JSDOM(html,{url:'https://controle.invalid/login-teste',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){w.fetch=()=>{chamadas++;throw Error('Não pode requisitar ao abrir');};}});
+const dom=new JSDOM(html,{url:'https://controle.invalid/controle',runScripts:'dangerously',virtualConsole:vc,beforeParse(w){w.fetch=()=>{chamadas++;throw Error('Não pode requisitar ao abrir');};}});
 try{
 const d=dom.window.document;assert.deepEqual(erros,[]);assert.equal(chamadas,0);
 for(const id of ['login','mfa','acoes','email','senha','codigo','reabrir','backup-real','emergencia','id-copia','conferir','baixar-guardada','consultar-agendamento','testar-conteudo-build','testar-origem-assinada','retomar-fotos-d1','baixar-fotos-d1','baixar-fotos','zip-local-fotos','verificar-fotos','baixar','status','limpar'])assert.equal(d.querySelectorAll('#'+id).length,1,id);

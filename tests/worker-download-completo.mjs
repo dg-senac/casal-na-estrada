@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import worker from '../experiments/emergencia/worker-download-teste.mjs';
 const env={SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_ficticia',DB:{prepare:()=>({first:async()=>({manutencao:1})})}};
 const req=(p,opts={})=>new Request('https://teste.invalid'+p,opts);
-const r=await worker.fetch(req('/login-teste'),env);assert.equal(r.status,200);
+const r=await worker.fetch(req('/controle'),env);assert.equal(r.status,200);
 const html=await r.text();assert.match(html,/id="baixar"/);new Function(html.match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)[1]);
 assert.equal((await worker.fetch(req('/api/exportar-editorial'),env)).status,405);
 assert.equal((await worker.fetch(req('/api/exportar-editorial',{method:'POST',headers:{Origin:'https://teste.invalid'}}),env)).status,403);

@@ -8,8 +8,8 @@ const hash=Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('he
 const token='h.'+Buffer.from(JSON.stringify({sub:'ficticio',aal:'aal2'})).toString('base64url')+'.s';
 const env={SUPABASE_URL:'https://pjglrlullnchqazxpvyn.supabase.co',SUPABASE_ANON_KEY:'sb_publishable_ficticia',ASSETS:{fetch:async request=>new URL(request.url).pathname==='/_backup-assets.json'?Response.json({versao:1,arquivos:[{bucket:'repositorio',caminho:'media/ficticia.jpg',tamanho:bytes.length,sha256:hash}]}):new Response(bytes)}};
 const externo=async url=>Response.json(url.endsWith('/user')?{id:'ficticio'}:url.endsWith('/estado_acesso_painel')?{autorizado:true,mfa_necessario:false}:[]);
-const html=await (await worker.fetch(new Request('https://teste.invalid/login-teste'),env)).text();
-const dom=new JSDOM(html,{url:'https://teste.invalid/login-teste',runScripts:'outside-only'});
+const html=await (await worker.fetch(new Request('https://teste.invalid/controle'),env)).text();
+const dom=new JSDOM(html,{url:'https://teste.invalid/controle',runScripts:'outside-only'});
 const w=dom.window;let salvo,resolveu;const acabou=new Promise(r=>resolveu=r);
 try{
  Object.defineProperty(w,'crypto',{value:crypto});Object.assign(w,{TextEncoder,TextDecoder,Blob,Uint8Array});
