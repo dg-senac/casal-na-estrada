@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {JSDOM} from 'jsdom';
 import ts from 'typescript';
 const js=ts.transpileModule(readFileSync('src/lib/tema.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
-const {iniciarTema,normalizarTema}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
+const {iniciarTema,normalizarTema,religarTemaAposTroca}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 assert.equal(normalizarTema('<script>'),'escuro');assert.equal(normalizarTema('claro'),'claro');
 const dom=new JSDOM('<head><meta name="theme-color"></head><body><button data-alternar-tema hidden></button></body>',{url:'https://fixture.invalid',runScripts:'outside-only'});
 globalThis.document=dom.window.document;globalThis.window=dom.window;globalThis.localStorage=dom.window.localStorage;
@@ -15,6 +15,14 @@ assert.equal(document.documentElement.dataset.tema,'claro');iniciarTema();const 
 window.dispatchEvent(new dom.window.StorageEvent('storage',{key:'casal-tema-v1',newValue:'claro'}));assert.equal(document.documentElement.dataset.tema,'claro');
 document.documentElement.setAttribute('data-alto-contraste','');window.dispatchEvent(new dom.window.Event('acessibilidade:alterada'));assert.equal(document.querySelector('meta').content,'#000000');b.click();assert.ok(document.documentElement.hasAttribute('data-alto-contraste'));
 const armazenar=localStorage.setItem.bind(localStorage);Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{setItem(){throw Error('bloqueado');}}});b.click();assert.equal(document.documentElement.dataset.tema,'claro');
+// Navegação suave (View Transitions): o swap traz o <html> do servidor sem
+// data-tema e o tema-inicial.js não re-executa — religarTemaAposTroca
+// (ligado em astro:after-swap) regrava o tema salvo antes da pintura.
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:dom.window.localStorage});
+localStorage.setItem('casal-tema-v1','claro');document.documentElement.removeAttribute('data-tema');religarTemaAposTroca();assert.equal(document.documentElement.dataset.tema,'claro');
+localStorage.setItem('casal-tema-v1','escuro');document.documentElement.removeAttribute('data-tema');religarTemaAposTroca();assert.equal(document.documentElement.dataset.tema,'escuro');
+Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem(){throw Error('bloqueado');}}});document.documentElement.removeAttribute('data-tema');religarTemaAposTroca();assert.equal(document.documentElement.dataset.tema,'escuro');
+assert.ok(readFileSync('src/components/Header.astro','utf8').includes('astro:after-swap'));
 const css=readFileSync('src/styles/identidade.css','utf8');assert.match(css,/:not\(\[data-alto-contraste\]\)/);assert.ok(!css.includes('filter:'));
 const fonteBase=readFileSync('src/layouts/Base.astro','utf8');assert.ok(fonteBase.includes('tema-inicial.js'));assert.ok(fonteBase.includes('identidade.css'));assert.ok(!readFileSync('src/pages/admin.astro','utf8').includes('identidade.css'));
 dom.window.close();console.log('Tema: inicialização antecipada, persistência, alternância, abas, armazenamento bloqueado, alto contraste e isolamento do admin aprovados.');

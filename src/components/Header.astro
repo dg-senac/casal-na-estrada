@@ -105,9 +105,11 @@ import { site } from '../data/site';
 </header>
 
 <script>
-  import { iniciarTema } from '../lib/tema';
-  // View transitions: religa o botão de tema a cada página trocada.
+  import { iniciarTema, religarTemaAposTroca } from '../lib/tema';
+  // View transitions: religa o botão de tema a cada página trocada…
   document.addEventListener('astro:page-load', iniciarTema);
+  // …e regrava o tema salvo no <html> logo após o swap, antes da pintura.
+  document.addEventListener('astro:after-swap', religarTemaAposTroca);
   iniciarTema();
 </script>
 <style>
