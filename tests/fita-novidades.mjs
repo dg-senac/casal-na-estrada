@@ -21,11 +21,11 @@ assert.match(fita, /data-reduzir-movimento/);
 assert.match(fita, /prefers-reduced-motion: reduce/);
 
 // Conteúdo vem dos dados publicados (quem publica pelo painel atualiza a
-// fita) e o status editorial das viagens está marcado para sair quando voltar.
+// fita) e o caderno de viagens entra como item permanente de navegação.
 assert.match(fita, /postsNoAr\(await carregarPosts\(\)\)/);
 assert.match(fita, /carregarAlbuns/);
 assert.match(fita, /carregarEncontros/);
-assert.match(fita, /viagens em manutenção/);
+assert.match(fita, /Caderno de viagens/);
 
 // Lista real de links (acessível), com selo visível.
 assert.match(fita, /<ul class="fita__lista"/);
