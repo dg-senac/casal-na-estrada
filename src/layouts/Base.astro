@@ -16,6 +16,7 @@ import '../styles/identidade.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Acessibilidade from '../components/Acessibilidade.astro';
+import FitaNovidades from '../components/FitaNovidades.astro';
 import { site } from '../data/site';
 import { ClientRouter } from 'astro:transitions';
 
@@ -87,6 +88,7 @@ const fichaSite = {
 
   <body class="site-publica">
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+    <FitaNovidades />
     <Header />
     <main id="conteudo">
       <slot />

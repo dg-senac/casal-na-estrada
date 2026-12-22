@@ -1,0 +1,229 @@
+---
+/**
+ * Fita de novidades: tarja fina no topo do site, com rolagem infinita da
+ * esquerda para a direita. O conteúdo vem dos dados publicados no build —
+ * quem publica pelo painel atualiza a fita sozinha na próxima publicação.
+ * O item de status (viagens em manutenção) é editorial: sai daqui quando
+ * a aba voltar.
+ */
+import { carregarAlbuns, carregarEncontros, carregarPosts, postsNoAr } from '../lib/dados';
+import { url } from '../lib/url';
+
+const itens: { texto: string; href: string }[] = [];
+
+const posts = postsNoAr(await carregarPosts());
+const ultimo = posts[0];
+if (ultimo) {
+  const dias = (Date.now() - ultimo.data.data.valueOf()) / 86_400_000;
+  const rotulo = dias <= 7 ? 'Novo no diário' : 'Do diário';
+  itens.push({ texto: `${rotulo} — ${ultimo.data.titulo}`, href: url(`/diario/${ultimo.slug}`) });
+}
+
+const album = (await carregarAlbuns())
+  .filter((a) => !a.data.rascunho)
+  .sort((a, b) => b.data.data.valueOf() - a.data.data.valueOf())[0];
+if (album) {
+  const dias = (Date.now() - album.data.data.valueOf()) / 86_400_000;
+  const rotulo = dias <= 30 ? 'Novo álbum' : 'Na galeria';
+  itens.push({ texto: `${rotulo} — ${album.data.titulo}`, href: url(`/galeria/${album.slug}`) });
+}
+
+// Status editorial da aba de viagens — remover deste array quando voltar.
+itens.push({
+  texto: 'Aba de viagens em manutenção — já estamos arrumando a bagagem',
+  href: url('/viagens'),
+});
+
+const proximo = (await carregarEncontros())
+  .filter((e) => !e.data.cancelado && e.data.inicio.valueOf() >= Date.now() - 86_400_000)
+  .sort((a, b) => a.data.inicio.valueOf() - b.data.inicio.valueOf())[0];
+if (proximo) {
+  const dataCurta = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
+    .format(proximo.data.inicio)
+    .replace('.', '');
+  itens.push({
+    texto: `Próximo encontro — ${proximo.data.nome} · ${dataCurta} · ${proximo.data.cidade}`,
+    href: url('/encontros'),
+  });
+}
+
+const copias = [0, 1];
+---
+
+{
+  itens.length > 0 && (
+    <div class="fita">
+      <span class="fita__selo">Novidades</span>
+      <div class="fita__pista">
+        <div class="fita__trilho">
+          {copias.map((copia) => (
+            <ul class="fita__lista" aria-hidden={copia === 1 ? 'true' : undefined}>
+              {itens.map((item) => (
+                <li class="fita__item">
+                  <a href={item.href}>
+                    {item.texto}
+                    <span class="fita__seta" aria-hidden="true">
+                      →
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .fita {
+    /* Tarja sempre escura (como a manchete de jornal), independente do tema. */
+    --fita-bg: #15120e;
+    --fita-fg: #ece4d3;
+    --fita-accent: #e0684a;
+    display: flex;
+    align-items: stretch;
+    background: var(--fita-bg);
+    color: var(--fita-fg);
+    font-family: var(--sans, 'Arial Narrow', Arial, sans-serif);
+    font-size: 0.72rem;
+    line-height: 1.2;
+    border-bottom: 1px solid rgba(236, 228, 211, 0.18);
+  }
+
+  .fita__selo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--rust, #a9321c);
+    color: #fff;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* Ponto pulsante do selo — some com movimento reduzido (regra global). */
+  .fita__selo::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #fff;
+    animation: fita-pip 1.6s ease-in-out infinite;
+  }
+
+  .fita__pista {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+
+  /*
+   * Trilho com duas cópias idênticas: animate da metade para zero desloca
+   * o conteúdo para a direita e o salto do fim para o início é invisível
+   * (a cópia2 ocupa exatamente o lugar da1). min-width:100vw garante que
+   * cada cópa alcance a largura da tela — sem buraco no loop, mesmo com
+   * poucos itens.
+   */
+  .fita__trilho {
+    display: flex;
+    flex: none;
+    align-items: center;
+    /* Sem gap entre cópias: o espaço mora dentro da lista (padding), senão
+       o salto do loop fica desalinhado meio gap. */
+    gap: 0;
+    white-space: nowrap;
+    animation: fita-rolar 46s linear infinite;
+    will-change: transform;
+  }
+
+  .fita__lista {
+    display: flex;
+    align-items: center;
+    gap: 2.4rem;
+    min-width: 100vw;
+    justify-content: space-evenly;
+    list-style: none;
+    margin: 0;
+    padding-inline: 1.2rem;
+  }
+
+  .fita__item a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0;
+    color: var(--fita-fg);
+    text-decoration: none;
+  }
+
+  .fita__item a:hover,
+  .fita__item a:focus-visible {
+    color: #fff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .fita__seta {
+    color: var(--fita-accent);
+    font-weight: 700;
+  }
+
+  /* Pausa para ler e clicar — o ponteiro ou o teclado seguram a fita. */
+  .fita:hover .fita__trilho,
+  .fita:focus-within .fita__trilho {
+    animation-play-state: paused;
+  }
+
+  @keyframes fita-rolar {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes fita-pip {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  /*
+   * Movimento reduzido (preferência do sistema ou da acessibilidade):
+   * a rolagem automática é cortada pelas regras globais; aqui a fita vira
+   * uma pista rolável na mão e a cópia duplicada some.
+   */
+  :global(html[data-reduzir-movimento]) .fita__pista {
+    overflow-x: auto;
+  }
+  :global(html[data-reduzir-movimento]) .fita__lista[aria-hidden='true'] {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fita__pista {
+      overflow-x: auto;
+    }
+    .fita__lista[aria-hidden='true'] {
+      display: none;
+    }
+  }
+
+  html[data-alto-contraste] .fita {
+    --fita-bg: #000;
+    --fita-fg: #fff;
+    --fita-accent: #ffbf9e;
+  }
+</style>
