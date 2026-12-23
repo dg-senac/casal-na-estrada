@@ -46,14 +46,17 @@ assert.ok(pagina.includes('grid-template-columns: minmax(0, 1fr);'), 'detalhe co
 const global = readFileSync('src/styles/global.css', 'utf8');
 assert.ok(global.includes('overflow-x: clip'), 'site inteiro sem rolagem horizontal');
 
-// A arte fecha o detalhe, por baixo das informações e das ações, e aparece
-// inteira — sem object-fit: cover recortando por cima do recorte do painel.
+// A arte abre o detalhe numa moldura de pôster (borda rust, fundo escuro,
+// nome do encontro) antes das informações — e aparece inteira, sem
+// distorção em qualquer largura de tela (contain, não cover).
 const marcaInfo = pagina.indexOf('class="evento__info"');
 const marcaAcao = pagina.indexOf('class="evento__acao"');
-const marcaArte = pagina.indexOf('class="evento__arte"');
-assert.ok(marcaArte > marcaInfo && marcaArte > marcaAcao, 'arte deve vir depois das informações e das ações');
-assert.ok(pagina.includes('object-fit: contain'), 'arte aparece inteira, sem recorte novo');
-assert.ok(pagina.indexOf("'acao'") < pagina.indexOf("'arte'"), 'área da arte é a última do detalhe');
+const marcaMoldura = pagina.indexOf('class="evento__moldura"');
+assert.ok(marcaMoldura > -1, 'detalhe tem moldura para a arte');
+assert.ok(marcaMoldura < marcaInfo && marcaMoldura < marcaAcao, 'moldura da arte abre o detalhe, antes das informações');
+assert.ok(pagina.includes('evento__moldura-nome'), 'moldura mostra o nome do encontro');
+assert.ok(pagina.includes('object-fit: contain'), 'arte aparece inteira, sem distorção em qualquer tela');
+assert.ok(pagina.indexOf("'arte'") < pagina.indexOf("'acao'"), 'área da arte é a primeira depois do voltar');
 assert.ok(pagina.includes('data-fechar'), 'botão de voltar');
 assert.ok(pagina.includes('resumoEncontro'), 'linha resumida no card');
 assert.ok(pagina.includes('data-lista'), 'lista some quando o detalhe abre');
