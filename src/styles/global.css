@@ -41,6 +41,9 @@
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  /* Nada de rolagem horizontal no site inteiro. clip não cria contexto de
+     rolagem: o header sticky continua funcionando. */
+  overflow-x: clip;
 }
 
 body {
@@ -52,7 +55,7 @@ body {
   line-height: 1.62;
   font-feature-settings: 'kern' 1;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* Grão por cima de tudo — o detalhe que mata a cara de template.

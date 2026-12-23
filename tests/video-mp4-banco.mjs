@@ -17,6 +17,7 @@ try {
  await db.exec(readFileSync('experiments/origem-protegida/candidato.sql','utf8'));
  await db.exec(readFileSync('supabase/migrations/202611210007_origem_worker_conteudo_publicado.sql','utf8'));
  const migracao=readFileSync('supabase/migrations/202611300001_video_mp4_privado.sql','utf8');await db.exec(migracao);await db.exec(migracao);
+ await db.exec(readFileSync('supabase/migrations/202612230002_foto_publicada_arte.sql','utf8'));
  const caminho='v1/12345678-1234-1234-1234-123456789abc.mp4';const url='https://pjglrlullnchqazxpvyn.supabase.co/functions/v1/foto-publicada/'+caminho;
  const publicada=async()=> (await db.query('select origem_worker.foto_publicada($1,$2) ok',['midia-rascunhos',caminho])).rows[0].ok;
  await db.query("insert into posts(slug,titulo,resumo,data,publicado,video_arquivo) values('teste','Teste','',current_date,false,$1)",[url]);assert.equal(await publicada(),false);
@@ -33,5 +34,13 @@ try {
  await db.exec("reset role;select set_config('test.admin','aal2',false);set role authenticated");await db.query('insert into storage.objects values($1,$2)',['midia-rascunhos',caminho]);
  await db.exec('reset role;set role anon');await assert.rejects(db.query('select origem_worker.foto_publicada($1,$2)',['midia-rascunhos',caminho]));await assert.rejects(db.query('select salvar_videos_album($1,$2::jsonb)',[album,'[]']));
  await db.exec('reset role');const bucket=(await db.query("select * from storage.buckets")).rows[0];assert.equal(bucket.public,false);assert.equal(bucket.file_size_limit,20971520);assert.ok(bucket.allowed_mime_types.includes('video/mp4'));
- console.log('MP4/SQL: migração idempotente, Storage privado/AAL2, rascunho/futuro negados, diário/álbum publicado, allowlist e salvamento transacional aprovados.');
+ // Arte do encontro: vale como foto publicada somente com o encontro publicado.
+ const arte='v1/12345678-1234-1234-1234-123456789abc.webp';
+ const arteUrl='https://pjglrlullnchqazxpvyn.supabase.co/functions/v1/foto-publicada/'+arte;
+ const artePublicada=async()=> (await db.query('select origem_worker.foto_publicada($1,$2) ok',['midia-rascunhos',arte])).rows[0].ok;
+ await db.query("insert into encontros(nome,inicio,cidade,uf,publicado,arte) values('Teste','2026-12-01','Recife','PE',true,$1)",[arteUrl]);
+ assert.equal(await artePublicada(),true);
+ await db.exec('update encontros set publicado=false');assert.equal(await artePublicada(),false);
+ await db.exec('update encontros set publicado=true,arte=null');assert.equal(await artePublicada(),false);
+ console.log('MP4/SQL: migração idempotente, Storage privado/AAL2, rascunho/futuro negados, diário/álbum publicado, allowlist, salvamento transacional e arte do encontro aprovados.');
 }finally{await db.close();}

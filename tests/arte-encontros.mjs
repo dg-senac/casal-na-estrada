@@ -10,6 +10,16 @@ assert.match(mig, /arte is null or arte ~ '\^https:\/\//);
 const dados = readFileSync('src/lib/dados.ts', 'utf8');
 assert.match(dados, /arte: texto\(l\.arte\)/);
 
+// Conteúdo publicado: a arte precisa estar na allowlist do hash do conteúdo,
+// senão o agendamento nunca dispara build por causa de uma arte nova.
+const conteudoArte = readFileSync('supabase/migrations/202612230001_conteudo_publicado_arte.sql', 'utf8');
+assert.ok(conteudoArte.includes("''conferido_em'',''arte''"), 'arte deve entrar na allowlist do conteúdo publicado');
+
+// Foto publicada: a arte precisa estar entre as referências servidas, senão a
+// edge function devolve 404 e o card/detalhe fica sem imagem no site.
+const fotoArte = readFileSync('supabase/migrations/202612230002_foto_publicada_arte.sql', 'utf8');
+assert.ok(fotoArte.includes('e.arte FROM public.encontros e'), 'arte deve estar entre as fotos publicadas');
+
 // Painel: bloco de arte com recorte, envio e devolução no salvar.
 const editor = readFileSync('src/lib/editor-arte.js', 'utf8');
 assert.match(editor, /toBlob/);
@@ -28,6 +38,13 @@ const pagina = readFileSync('src/pages/encontros.astro', 'utf8');
 assert.ok(pagina.includes('data-abrir'), 'card deve ser abrível');
 assert.ok(pagina.includes('evento__detalhe'), 'detalhe deve estar no marcado');
 assert.ok(pagina.includes('id="painel-detalhe"'), 'painel que recebe o detalhe');
+
+// A arte não pode criar rolagem horizontal: coluna limitada no detalhe
+// (a imagem declara width=1200 e num track auto ela vaza a página) e
+// travagem global no site inteiro.
+assert.ok(pagina.includes('grid-template-columns: minmax(0, 1fr);'), 'detalhe com coluna limitada para a arte não vazar');
+const global = readFileSync('src/styles/global.css', 'utf8');
+assert.ok(global.includes('overflow-x: clip'), 'site inteiro sem rolagem horizontal');
 assert.ok(pagina.includes('data-fechar'), 'botão de voltar');
 assert.ok(pagina.includes('resumoEncontro'), 'linha resumida no card');
 assert.ok(pagina.includes('data-lista'), 'lista some quando o detalhe abre');
