@@ -45,6 +45,15 @@ assert.ok(pagina.includes('id="painel-detalhe"'), 'painel que recebe o detalhe')
 assert.ok(pagina.includes('grid-template-columns: minmax(0, 1fr);'), 'detalhe com coluna limitada para a arte não vazar');
 const global = readFileSync('src/styles/global.css', 'utf8');
 assert.ok(global.includes('overflow-x: clip'), 'site inteiro sem rolagem horizontal');
+
+// A arte fecha o detalhe, por baixo das informações e das ações, e aparece
+// inteira — sem object-fit: cover recortando por cima do recorte do painel.
+const marcaInfo = pagina.indexOf('class="evento__info"');
+const marcaAcao = pagina.indexOf('class="evento__acao"');
+const marcaArte = pagina.indexOf('class="evento__arte"');
+assert.ok(marcaArte > marcaInfo && marcaArte > marcaAcao, 'arte deve vir depois das informações e das ações');
+assert.ok(pagina.includes('object-fit: contain'), 'arte aparece inteira, sem recorte novo');
+assert.ok(pagina.indexOf("'acao'") < pagina.indexOf("'arte'"), 'área da arte é a última do detalhe');
 assert.ok(pagina.includes('data-fechar'), 'botão de voltar');
 assert.ok(pagina.includes('resumoEncontro'), 'linha resumida no card');
 assert.ok(pagina.includes('data-lista'), 'lista some quando o detalhe abre');
