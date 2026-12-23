@@ -117,6 +117,7 @@ const resumoEncontro = (e: {
         <div class="wrap">
           <div
             class="contagem"
+            data-reveal
             data-contagem
             data-eventos={JSON.stringify(dadosContagem)}
           >
@@ -177,6 +178,7 @@ const resumoEncontro = (e: {
             <article
               class:list={['evento', { 'evento--cancelado': e.data.cancelado }]}
               data-evento
+              data-reveal
               id={`encontro-${e.id}`}
               data-uf={e.data.uf.trim().toUpperCase()}
               data-inicio={e.limites.inicio}
@@ -274,7 +276,7 @@ const resumoEncontro = (e: {
   </section>
   ))}
   <section class="wrap painel-detalhe" id="painel-detalhe" hidden></section>
-  <aside class="wrap aviso-calendario" data-lista>
+        <aside class="wrap aviso-calendario" data-reveal data-lista>
     <h2>Leve o encontro no celular</h2>
     <p>Use “Adicionar ao Google Agenda” para abrir o Google Agenda com o encontro já preenchido. Confira os dados e confirme a inclusão na sua conta.</p>
     <p>Sem horário informado, o evento ocupa o dia inteiro. Quando há horário, usamos Recife (UTC−03); em encontros de vários dias, consulte o período na descrição. O evento adicionado não acompanha alterações automaticamente: confira a agenda e a fonte oficial antes de sair.</p>
@@ -288,7 +290,7 @@ const resumoEncontro = (e: {
   </div>
 
   <section class="section section--paper2 section--tight" data-lista>
-    <div class="wrap info">
+    <div class="wrap info" data-reveal>
       <div>
         <p class="eyebrow">A gente também vai</p>
         <h2 class="info__title">Encontro que não está na lista?</h2>
@@ -575,13 +577,70 @@ const resumoEncontro = (e: {
 </script>
 
 <style>
-  .filtro-estado { padding-top: 1.5rem; }
-  .filtro-estado label { display: block; margin-bottom: .5rem; }
-  .filtro-estado select { padding: .7rem; background: var(--paper-2); color: var(--ink); border: 1px solid var(--line-strong); max-width: 100%; }
-  .filtro-estado p { margin-top: .75rem; color: var(--ink-soft); }
+  /* ---------- Cabeçalho da página: display maior e mais apertado ---------- */
+  .page-head {
+    padding-top: clamp(3rem, 7vw, 5.5rem);
+  }
+
+  .page-head .display {
+    font-size: clamp(2.7rem, 8vw, 6rem);
+    line-height: 1;
+    letter-spacing: -0.015em;
+  }
+
+  .page-head__bottom p {
+    max-width: 46ch;
+  }
+
+  /* Barra de ferramentas: filtro + categorias na mesma linha de leitura. */
+  .filtro-estado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding-top: clamp(1.8rem, 3.5vw, 2.8rem);
+  }
+
+  .filtro-estado label {
+    font: 600 0.72rem var(--sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin: 0;
+  }
+
+  .filtro-estado select {
+    padding: 0.55rem 0.8rem;
+    background: var(--paper-2);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    font: inherit;
+    font-size: 0.9rem;
+    max-width: 100%;
+    cursor: pointer;
+    transition: border-color 0.2s ease;
+  }
+
+  .filtro-estado select:hover {
+    border-color: var(--rust-text);
+  }
+
+  .filtro-estado p {
+    flex-basis: 100%;
+    margin: 0.15rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    max-width: 70ch;
+  }
   [data-evento][hidden] { display: none; }
   [data-evento] { scroll-margin-top: 120px; }
-  .aviso-calendario { padding-block: 2rem; border-top: 1px solid var(--line); }
+  .aviso-calendario {
+    padding-block: 2rem;
+    padding-left: clamp(1rem, 2vw, 1.5rem);
+    border-top: 1px solid var(--line);
+    border-left: 3px solid var(--rust);
+  }
   .aviso-calendario h2 { font-family: var(--serif); font-size: 1.7rem; }
   .aviso-calendario p { max-width: 75ch; }
   .evento__acao { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
@@ -617,25 +676,42 @@ const resumoEncontro = (e: {
     display: block;
   }
 
-  .categorias { display: flex; flex-wrap: wrap; gap: 0.65rem; padding-block: 1.5rem; }
+  .categorias { display: flex; flex-wrap: wrap; gap: 0.5rem; padding-block: 0.9rem 0.2rem; }
   .categorias[hidden], .categoria-vazia[hidden] { display: none; }
   .categoria {
-    font: 600 0.85rem var(--sans);
-    letter-spacing: 0.06em;
+    font: 600 0.78rem var(--sans);
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     border: 1px solid var(--line-strong);
     background: transparent;
     color: var(--ink);
-    padding: 0.8rem 1rem;
+    padding: 0.55rem 1rem;
     min-height: 44px;
+    border-radius: 999px;
     cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
   }
-  .categoria[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .categoria:hover { border-color: var(--rust-text); }
+  .categoria[aria-pressed="true"] { background: var(--rust); border-color: var(--rust); color: #fff; }
+  .categoria:hover { border-color: var(--rust-text); transform: translateY(-1px); }
+  .categoria:active { transform: translateY(0); }
   .categoria:focus-visible { outline: 2px solid var(--rust-text); outline-offset: 4px; }
   .categoria span { margin-left: 0.5rem; font-variant-numeric: tabular-nums; }
   .categoria-vazia { padding-block: 1.5rem 3rem; color: var(--ink-soft); }
-  .grupo-titulo { font-family: var(--serif); font-size: 1.7rem; margin-bottom: 1rem; }
+  .grupo-titulo {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+    margin-bottom: 0.6rem;
+  }
+
+  .grupo-titulo::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
   .mapa-encontros {
     height: clamp(300px, 45vh, 440px);
     border: 1px solid var(--line-strong);
@@ -657,8 +733,22 @@ const resumoEncontro = (e: {
   }
 
   [data-grupo][hidden], [data-secao-contagem][hidden], [data-relogio][hidden], .evento__acao[hidden] { display: none; }
-  .evento__estado { font: 600 .66rem var(--sans); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
-  .evento--andamento .evento__estado, .evento__relogio strong { color: var(--rust-text); }
+  .evento__estado {
+    font: 600 0.66rem var(--sans);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+  }
+
+  .evento--andamento .evento__estado {
+    color: var(--rust-text);
+    border-color: var(--rust);
+  }
+
+  .evento__relogio strong { color: var(--rust-text); }
   .evento--andamento { border-left: 2px solid var(--rust); padding-left: 1rem; }
   .evento__relogio { font-size: .9rem; margin-top: .5rem; }
 
@@ -669,8 +759,9 @@ const resumoEncontro = (e: {
     justify-content: space-between;
     gap: 1.4rem 2.5rem;
     border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--rust);
     background: var(--paper-2);
-    padding: clamp(1.3rem, 3vw, 2rem);
+    padding: clamp(1.4rem, 3.2vw, 2.3rem);
   }
 
   .contagem__nome {
@@ -696,16 +787,30 @@ const resumoEncontro = (e: {
   }
 
   .contagem__nums span {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
-    min-width: 42px;
+    min-width: 52px;
+  }
+
+  /* Réguas finas entre os números (só onde cabe lado a lado). */
+  @media (min-width: 700px) {
+    .contagem__nums span + span::before {
+      content: '';
+      position: absolute;
+      left: calc(-1 * clamp(0.5rem, 1.25vw, 1rem));
+      top: 12%;
+      bottom: 12%;
+      width: 1px;
+      background: rgb(236 228 211 / 0.2);
+    }
   }
 
   .contagem__nums strong {
     font-family: var(--serif);
     font-weight: 400;
-    font-size: clamp(2rem, 4.4vw, 3rem);
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
     line-height: 1;
     color: var(--rust-text);
     font-variant-numeric: tabular-nums;
@@ -765,20 +870,29 @@ const resumoEncontro = (e: {
     border-bottom: 1px solid var(--line);
   }
 
-  /* Card enxuto: data, nome, local, uma linha de resumo e a arte. */
+  /* Card enxuto: data, nome, local, uma linha de resumo e a arte.
+     O hover pinta a linha inteira — margem negativa compensa o padding,
+     sem deslocar o conteúdo. */
   .evento__abrir {
     display: grid;
     grid-template-columns: 110px minmax(0, 1fr) auto;
     gap: clamp(1rem, 2.5vw, 2rem);
     align-items: center;
-    width: 100%;
+    width: calc(100% + 1rem);
+    margin-inline: -0.5rem;
+    padding: 0.45rem 0.5rem;
     text-align: left;
     font: inherit;
     color: inherit;
     background: none;
     border: 0;
-    padding: 0;
+    border-radius: 3px;
     cursor: pointer;
+    transition: background-color 0.22s ease;
+  }
+
+  .evento__abrir:hover {
+    background: color-mix(in srgb, var(--paper-2) 45%, transparent);
   }
 
   .evento__abrir:focus-visible {
@@ -799,6 +913,11 @@ const resumoEncontro = (e: {
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--rust-text);
+    transition: transform 0.25s ease;
+  }
+
+  .evento__abrir:hover .evento__ver {
+    transform: translateX(5px);
   }
 
   .evento__thumb {
@@ -808,6 +927,11 @@ const resumoEncontro = (e: {
     border: 1px solid var(--line);
     justify-self: end;
     background: var(--paper-2);
+    transition: border-color 0.22s ease;
+  }
+
+  .evento__abrir:hover .evento__thumb {
+    border-color: var(--rust);
   }
 
   .evento__thumb--vazia {
@@ -836,8 +960,10 @@ const resumoEncontro = (e: {
       'acao';
     gap: 1.1rem 2rem;
     margin-top: 1.2rem;
-    padding-top: 1.2rem;
+    padding: clamp(1rem, 2.4vw, 1.6rem);
     border-top: 1px dashed var(--line);
+    background: color-mix(in srgb, var(--paper-2) 32%, transparent);
+    border-radius: 3px;
   }
 
   .evento__detalhe[hidden] {
@@ -948,6 +1074,7 @@ const resumoEncontro = (e: {
     display: grid;
     justify-items: center;
     border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--rust);
     padding: 0.6rem 0.4rem 0.5rem;
     background: var(--paper-2);
   }
@@ -1156,6 +1283,30 @@ const resumoEncontro = (e: {
     .passado__local {
       margin-left: 0;
       width: 100%;
+    }
+  }
+
+  /* ---------- Movimento: o detalhe entra suave no painel ---------- */
+  .painel-detalhe:not([hidden]) .evento__detalhe {
+    animation: detalhe-entra 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @keyframes detalhe-entra {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .painel-detalhe .evento__detalhe {
+      animation: none;
+    }
+    .evento__abrir:hover .evento__ver {
+      transform: none;
+    }
+    .categoria:hover {
+      transform: none;
     }
   }
 </style>

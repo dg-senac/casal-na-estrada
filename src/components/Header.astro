@@ -295,11 +295,37 @@ import { site } from '../data/site';
     display: block;
     height: 1.5px;
     background: currentColor;
+    transform-origin: center;
+    transition: transform 0.35s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  /* Menu abre deslizando, com os links entrando em cascata; o hambúrguer
+     vira X enquanto está aberto. */
+  .nav-toggle[aria-expanded='true'] .nav-toggle__bars i:first-child {
+    transform: translateY(2.75px) rotate(45deg);
+  }
+
+  .nav-toggle[aria-expanded='true'] .nav-toggle__bars i:last-child {
+    transform: translateY(-2.75px) rotate(-45deg);
   }
 
   .menu-mobile {
     border-top: 1px solid var(--line);
     background: var(--paper-2);
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition:
+      max-height 0.4s cubic-bezier(0.22, 0.8, 0.3, 1),
+      opacity 0.3s ease,
+      transform 0.4s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  .menu-mobile.is-open {
+    max-height: 680px;
+    opacity: 1;
+    transform: none;
   }
 
   .menu-mobile nav {
@@ -312,7 +338,27 @@ import { site } from '../data/site';
     font-size: 1.32rem;
     padding-block: 0.65rem;
     border-bottom: 1px solid var(--line);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
   }
+
+  .menu-mobile.is-open .menu-mobile__link {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Cascata: cada item entra um pouco depois do anterior. As delays valem
+     só com .is-open — ao fechar, tudo sai junto. */
+  .menu-mobile.is-open .menu-mobile__link:nth-child(1) { transition-delay: 0.06s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(2) { transition-delay: 0.12s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(3) { transition-delay: 0.18s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(4) { transition-delay: 0.24s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(5) { transition-delay: 0.3s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(6) { transition-delay: 0.36s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(7) { transition-delay: 0.42s; }
+  .menu-mobile.is-open .menu-mobile__link:nth-child(8) { transition-delay: 0.48s; }
+  .menu-mobile.is-open .acesso-nav { opacity: 1; transform: none; transition-delay: 0.52s; }
 
   .menu-mobile__link.is-active {
     color: var(--rust-text);
@@ -327,6 +373,29 @@ import { site } from '../data/site';
     color: var(--ink-mute);
     padding-block: 1rem;
     margin: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+
+  .menu-mobile.is-open .menu-mobile__foot {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.56s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-toggle__bars i,
+    .menu-mobile,
+    .menu-mobile__link,
+    .menu-mobile__foot {
+      transition: none;
+    }
+    .menu-mobile,
+    .menu-mobile__link,
+    .menu-mobile__foot {
+      transform: none;
+    }
   }
 
   @media (max-width: 1000px) {
@@ -359,17 +428,46 @@ import { site } from '../data/site';
     const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
     const menu = document.querySelector<HTMLElement>('#menu-mobile');
 
+    // Abre/fecha com animação: o hidden sai antes do primeiro frame (para o
+    // navegador pintar o estado fechado) e entra a classe .is-open em seguida.
+    // Com movimento reduzido, tudo é instantâneo.
+    const semMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const abrir = () => {
+      if (!menu) return;
+      menu.hidden = false;
+      if (semMovimento()) {
+        menu.classList.add('is-open');
+        return;
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('is-open')));
+    };
+    const fechar = () => {
+      if (!menu) return;
+      if (semMovimento()) {
+        menu.classList.remove('is-open');
+        menu.hidden = true;
+        return;
+      }
+      menu.classList.remove('is-open');
+      // Depois da saída (0.4s) o menu volta a ser hidden — só se ainda
+      // estiver fechado (um novo clique no meio reabre sem sumir).
+      window.setTimeout(() => {
+        if (toggle?.getAttribute('aria-expanded') === 'false') menu.hidden = true;
+      }, 430);
+    };
+
     toggle?.addEventListener('click', () => {
       const open = toggle.getAttribute('aria-expanded') === 'true';
       toggle.setAttribute('aria-expanded', String(!open));
-      if (menu) menu.hidden = open;
+      if (open) fechar();
+      else abrir();
     }, { signal: sinal });
 
-    // Fecha o menu ao navegar
+    // Fecha o menu ao navegar (com a mesma animação de saída)
     menu?.querySelectorAll('a').forEach((a) =>
       a.addEventListener('click', () => {
-        if (menu) menu.hidden = true;
         toggle?.setAttribute('aria-expanded', 'false');
+        fechar();
       }, { signal: sinal })
     );
   }
