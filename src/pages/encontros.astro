@@ -71,6 +71,17 @@ const mes = (d: Date) =>
 const ano = (d: Date) => d.getFullYear();
 const completo = (d: Date) =>
   new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long' }).format(d);
+// Uma linha resumida no card enxuto; o resto abre no detalhe.
+const resumoEncontro = (e: {
+  data: { cancelado: boolean; inicio: Date; fim?: Date; horaInicio?: string };
+}) => {
+  if (e.data.cancelado) return 'Cancelado — o motivo aparece no detalhe';
+  const partes: string[] = [];
+  if (e.data.horaInicio) partes.push(`Início às ${e.data.horaInicio}`);
+  if (e.data.fim) partes.push(`De ${completo(e.data.inicio)} a ${completo(e.data.fim)}`);
+  else partes.push(completo(e.data.inicio));
+  return partes.join(' · ');
+};
 ---
 
 <Base
@@ -102,7 +113,7 @@ const completo = (d: Date) =>
 
   {
     dadosContagem.length > 0 && (
-      <section class="section section--tight" aria-label="Contagem regressiva" data-secao-contagem hidden={!destaque}>
+      <section class="section section--tight" aria-label="Contagem regressiva" data-secao-contagem data-lista hidden={!destaque}>
         <div class="wrap">
           <div
             class="contagem"
@@ -128,7 +139,7 @@ const completo = (d: Date) =>
     )
   }
 
-  <div class="wrap filtro-estado" data-filtro-estado hidden>
+  <div class="wrap filtro-estado" data-filtro-estado data-lista hidden>
     <label for="agenda-uf">Filtrar por estado</label>
     <select id="agenda-uf">
       <option value="">Todos os estados</option>
@@ -136,17 +147,17 @@ const completo = (d: Date) =>
     </select>
     <p>Confira a divulgação do organizador antes de sair. Fontes e datas de conferência aparecem quando informadas.</p>
   </div>
-  <nav class="wrap categorias" aria-label="Categorias de encontros" data-categorias hidden>
+  <nav class="wrap categorias" aria-label="Categorias de encontros" data-categorias data-lista hidden>
     {grupos.map(grupo => (
       <button type="button" class="categoria" data-filtro={grupo.id} aria-pressed={grupo.id === 'andamento'}>
         {grupo.titulo} <span data-total={grupo.id}>{grupo.itens.length}</span>
       </button>
     ))}
   </nav>
-  <p class="wrap categoria-vazia" data-categoria-vazia role="status" hidden></p>
+  <p class="wrap categoria-vazia" data-categoria-vazia data-lista role="status" hidden></p>
 
   {pontosMapa.length > 0 && (
-    <section class="section section--tight" aria-label="Mapa dos encontros">
+    <section class="section section--tight" aria-label="Mapa dos encontros" data-lista>
       <div class="wrap">
         <p class="eyebrow">De onde a gente passa</p>
         <h2 class="grupo-titulo">Encontros no mapa</h2>
@@ -157,7 +168,7 @@ const completo = (d: Date) =>
   )}
 
   {grupos.map(grupo => (
-  <section class="section section--tight" data-grupo={grupo.id} hidden={grupo.itens.length === 0}>
+  <section class="section section--tight" data-grupo={grupo.id} data-lista hidden={grupo.itens.length === 0}>
     <div class="wrap">
       <h2 class="grupo-titulo">{grupo.titulo}</h2>
       <div class="lista">
@@ -174,6 +185,7 @@ const completo = (d: Date) =>
               data-confirmado={String(e.data.confirmado)}
               style={`--reveal-delay:${i * 60}ms`}
             >
+              <div class="evento__abrir" data-abrir role="button" tabindex="0" aria-expanded="false" aria-label={`Ver detalhes de ${e.data.nome}`}>
               <div class="evento__data">
                 <span class="evento__dia">{dia(e.data.inicio)}</span>
                 <span class="evento__mes">{mes(e.data.inicio)}</span>
@@ -193,6 +205,20 @@ const completo = (d: Date) =>
                   {e.data.cidade} — {e.data.uf}
                   {e.data.local && <span class="evento__extra"> · {e.data.local}</span>}
                 </p>
+                <p class="evento__resumo">{resumoEncontro(e)}</p>
+                <span class="evento__ver">Ver detalhes →</span>
+              </div>
+              {e.data.arte ? (
+                <img class="evento__thumb" src={e.data.arte} alt="" loading="lazy" width="420" height="236" />
+              ) : (
+                <span class="evento__thumb evento__thumb--vazia" aria-hidden="true">sem arte</span>
+              )}
+              </div>
+              <div class="evento__detalhe" hidden>
+                {e.data.arte && (
+                  <img class="evento__arte" src={e.data.arte} alt={`Arte de ${e.data.nome}`} width="1200" height="675" loading="lazy" />
+                )}
+                <div class="evento__info">
                 {e.data.horaInicio && <p class="evento__fim">Início às <time datetime={e.data.horaInicio}>{e.data.horaInicio}</time> · horário de Recife (UTC−03)</p>}
                 {e.data.horaFim && <p class="evento__fim">Término às <time datetime={e.data.horaFim}>{e.data.horaFim}</time> · horário de Recife (UTC−03)</p>}
                 {e.data.fim && (
@@ -212,9 +238,8 @@ const completo = (d: Date) =>
                     {e.data.motivoCancelamento ?? 'o encontro não vai mais acontecer.'}
                   </p>
                 )}
-              </div>
-
-              <div class="evento__acao">
+                </div>
+                <div class="evento__acao">
                 {!e.data.cancelado && <a class="btn-agenda" href={urlGoogleAgenda(e, linkEncontro(e))} target="_blank" rel="noopener noreferrer" aria-label={`Adicionar ao Google Agenda: ${e.data.nome}`}>
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" class="btn-agenda__icon" fill="#4285F4">
                     <path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/>
@@ -235,6 +260,8 @@ const completo = (d: Date) =>
                     Vou também →
                   </a>
                 )}
+                </div>
+                <button type="button" class="evento__fechar" data-fechar>← Voltar para a agenda</button>
               </div>
             </article>
           ))
@@ -243,7 +270,8 @@ const completo = (d: Date) =>
     </div>
   </section>
   ))}
-  <aside class="wrap aviso-calendario">
+  <section class="wrap painel-detalhe" id="painel-detalhe" hidden></section>
+  <aside class="wrap aviso-calendario" data-lista>
     <h2>Leve o encontro no celular</h2>
     <p>Use “Adicionar ao Google Agenda” para abrir o Google Agenda com o encontro já preenchido. Confira os dados e confirme a inclusão na sua conta.</p>
     <p>Sem horário informado, o evento ocupa o dia inteiro. Quando há horário, usamos Recife (UTC−03); em encontros de vários dias, consulte o período na descrição. O evento adicionado não acompanha alterações automaticamente: confira a agenda e a fonte oficial antes de sair.</p>
@@ -252,11 +280,11 @@ const completo = (d: Date) =>
       importe no seu calendário (Google Agenda → Adicionar agenda → Pela URL): os próximos encontros aparecem sozinhos.
     </p>
   </aside>
-  <div class="wrap aviso-agenda" data-agenda-vazia hidden={todos.length > 0}>
+  <div class="wrap aviso-agenda" data-agenda-vazia data-lista hidden={todos.length > 0}>
     <p>A agenda nova está sendo montada. Assim que tivermos encontros cadastrados, eles aparecem aqui.</p>
   </div>
 
-  <section class="section section--paper2 section--tight">
+  <section class="section section--paper2 section--tight" data-lista>
     <div class="wrap info">
       <div>
         <p class="eyebrow">A gente também vai</p>
@@ -388,6 +416,67 @@ const completo = (d: Date) =>
   }
   document.addEventListener('astro:page-load', iniciarAgenda);
   iniciarAgenda();
+
+  // ---------- detalhe: card enxuto → tela completa ----------
+  function abrirDetalheDe(card: HTMLElement | null | undefined) {
+    const painel = document.getElementById('painel-detalhe');
+    const origem = card?.querySelector<HTMLElement>('.evento__detalhe');
+    if (!painel || !origem) return;
+    document.querySelectorAll<HTMLElement>('[data-lista]').forEach((el) => {
+      el.hidden = true;
+    });
+    const clone = origem.cloneNode(true) as HTMLElement;
+    clone.removeAttribute('id');
+    clone.hidden = false;
+    painel.replaceChildren(clone);
+    painel.hidden = false;
+    painel.scrollIntoView?.({ block: 'start' });
+    card!.setAttribute('aria-expanded', 'true');
+    if (card!.id) history.replaceState(null, '', `#${card!.id}`);
+  }
+
+  function fecharDetalhe() {
+    const painel = document.getElementById('painel-detalhe');
+    if (!painel) return;
+    painel.hidden = true;
+    painel.replaceChildren();
+    document.querySelectorAll<HTMLElement>('[data-lista]').forEach((el) => {
+      el.hidden = false;
+    });
+    document.querySelectorAll('[data-abrir]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
+    history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+  }
+
+  (() => {
+    const painel = document.getElementById('painel-detalhe');
+    if (!painel) return; // DOM de teste do script da agenda não tem o painel.
+    document.addEventListener('click', (ev) => {
+      const alvo = ev.target as HTMLElement | null;
+      if (!alvo?.closest) return;
+      if (alvo.closest('[data-fechar]')) {
+        fecharDetalhe();
+        return;
+      }
+      const abrir = alvo.closest('[data-abrir]');
+      if (!abrir || alvo.closest('a')) return;
+      abrirDetalheDe(abrir.closest('[data-evento]') as HTMLElement);
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const alvo = ev.target as HTMLElement | null;
+      const abrir = alvo?.closest?.('[data-abrir]');
+      if (!abrir) return;
+      ev.preventDefault();
+      abrirDetalheDe(abrir.closest('[data-evento]') as HTMLElement);
+    });
+    const abrirPeloHash = () => {
+      if (!window.location.hash.startsWith('#encontro-')) return;
+      const card = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      if (card?.hasAttribute('data-evento')) abrirDetalheDe(card as HTMLElement);
+    };
+    window.addEventListener('hashchange', abrirPeloHash);
+    abrirPeloHash();
+  })();
 </script>
 
 <script>
@@ -659,12 +748,135 @@ const completo = (d: Date) =>
   }
 
   .evento {
+    display: block;
+    padding-block: clamp(1.2rem, 2.4vw, 1.8rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Card enxuto: data, nome, local, uma linha de resumo e a arte. */
+  .evento__abrir {
     display: grid;
     grid-template-columns: 110px minmax(0, 1fr) auto;
     gap: clamp(1rem, 2.5vw, 2rem);
-    padding-block: clamp(1.2rem, 2.4vw, 1.8rem);
-    border-bottom: 1px solid var(--line);
-    align-items: start;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  .evento__abrir:focus-visible {
+    outline: 2px solid var(--rust-text);
+    outline-offset: 6px;
+  }
+
+  .evento__resumo {
+    font-size: 0.88rem;
+    color: var(--ink-mute);
+    margin: 0.1rem 0 0;
+  }
+
+  .evento__ver {
+    display: inline-block;
+    margin-top: 0.55rem;
+    font: 600 0.78rem var(--sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rust-text);
+  }
+
+  .evento__thumb {
+    width: 210px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: 1px solid var(--line);
+    justify-self: end;
+    background: var(--paper-2);
+  }
+
+  .evento__thumb--vazia {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.4rem;
+    font: 600 0.66rem var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    border-style: dashed;
+    background: repeating-linear-gradient(-45deg, transparent 0 12px, rgba(236, 228, 211, 0.03) 12px 24px);
+  }
+
+  /* Detalhe: arte em destaque, informações à esquerda, ações à direita. */
+  .evento__detalhe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+    gap: 1.4rem 2rem;
+    margin-top: 1.2rem;
+    padding-top: 1.2rem;
+    border-top: 1px dashed var(--line);
+  }
+
+  .evento__detalhe[hidden] {
+    display: none;
+  }
+
+  .evento__arte {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-height: 430px;
+    object-fit: cover;
+    border: 1px solid var(--line-strong);
+  }
+
+  .evento__info {
+    min-width: 0;
+  }
+
+  .evento__fechar {
+    order: -1;
+    grid-column: 1 / -1;
+    justify-self: start;
+    background: none;
+    border: 0;
+    padding: 0.3rem 0;
+    font: 600 0.8rem var(--sans);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--rust-text);
+    cursor: pointer;
+  }
+
+  .evento__fechar:hover {
+    text-decoration: underline;
+  }
+
+  .painel-detalhe {
+    padding-block: 1.6rem 2.6rem;
+  }
+
+  .painel-detalhe[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .evento__abrir {
+      grid-template-columns: 84px minmax(0, 1fr);
+    }
+
+    .evento__thumb,
+    .evento__thumb--vazia {
+      display: none;
+    }
+
+    .evento__detalhe {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   .evento__data {

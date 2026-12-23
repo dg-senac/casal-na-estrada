@@ -1,4 +1,5 @@
 import { montarEditorViagem } from '../lib/editor-viagem.js';
+import { montarEditorArte } from '../lib/editor-arte.js';
 import { montarUploadVideo } from '../lib/video-upload.js';
 import { abrirRevisaoEditorial } from '../lib/revisao-editorial.js';
 import { criarPublicacaoCloudflare } from '../lib/publicacao-cloudflare.js';
@@ -1220,6 +1221,7 @@ function formulario(registro) {
       </div>
       ${['posts', 'trofeus'].includes(cfgSecao.tabela) ? '<section id="pn-destinos-mapa" class="pn-destinos-mapa"></section>' : ''}
       ${cfgSecao.tabela === 'posts' ? '<section class="pn-editor-viagem" id="pn-editor-viagem"></section>' : ''}
+      ${cfgSecao.tabela === 'encontros' ? '<section class="pn-editor-arte" id="pn-editor-arte"></section>' : ''}
       <div class="pn-rodape-form">
         <button class="pn-btn" type="submit">Salvar</button>
         <button class="pn-btn pn-btn--claro" type="button" id="pn-previa">Prévia</button>
@@ -1257,6 +1259,12 @@ function formulario(registro) {
     const conta = usuario?.id;
     montarEditorViagem(editorViagem, {client:supabase, registro:registro ?? {}, tipo:document.querySelector('[name="tipo"]'),
       vigente:()=>Boolean(conta && usuario?.id===conta && editorViagem.isConnected)});
+  }
+  const editorArte = document.getElementById('pn-editor-arte');
+  if (editorArte) {
+    const contaArte = usuario?.id;
+    montarEditorArte(editorArte, {client:supabase, registro:registro ?? {}, base:ENDERECO,
+      vigente:()=>Boolean(contaArte && usuario?.id===contaArte && editorArte.isConnected)});
   }
   prepararUploads();
   prepararFilhos(registro);
@@ -1697,6 +1705,11 @@ async function salvar(form) {
   const editorMapa = form.querySelector('#pn-destinos-mapa');
   if (editorMapa) {
     try { dados.destinos_mapa = editorMapa.lerDestinos(); }
+    catch (erro) { avisar(erro.message, 'erro'); return; }
+  }
+  const editorArte = form.querySelector('#pn-editor-arte');
+  if (editorArte) {
+    try { Object.assign(dados, editorArte.lerArte()); }
     catch (erro) { avisar(erro.message, 'erro'); return; }
   }
 

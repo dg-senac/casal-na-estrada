@@ -113,6 +113,8 @@ export type Encontro = {
     fonteUrl?: string;
     conferidoEm?: string;
     observacao?: string;
+    /** Flyer oficial (recortado no painel), servido pela foto-publicada. */
+    arte?: string;
     /** Encontro cancelado: continua na agenda, mas com o motivo à mostra. */
     cancelado: boolean;
     motivoCancelamento?: string;
@@ -311,6 +313,7 @@ export function carregarEncontros(): Promise<Encontro[]> {
         fonteUrl: texto(l.fonte_url),
         conferidoEm: texto(l.conferido_em),
         observacao: texto(l.observacao),
+        arte: texto(l.arte),
         cancelado: l.cancelado === true,
         motivoCancelamento: texto(l.motivo_cancelamento),
       },
