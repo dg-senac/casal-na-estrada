@@ -215,9 +215,6 @@ const resumoEncontro = (e: {
               )}
               </div>
               <div class="evento__detalhe" hidden>
-                {e.data.arte && (
-                  <img class="evento__arte" src={e.data.arte} alt={`Arte de ${e.data.nome}`} width="1200" height="675" loading="lazy" />
-                )}
                 <div class="evento__info">
                 {e.data.horaInicio && <p class="evento__fim">Início às <time datetime={e.data.horaInicio}>{e.data.horaInicio}</time> · horário de Recife (UTC−03)</p>}
                 {e.data.horaFim && <p class="evento__fim">Término às <time datetime={e.data.horaFim}>{e.data.horaFim}</time> · horário de Recife (UTC−03)</p>}
@@ -262,6 +259,9 @@ const resumoEncontro = (e: {
                 )}
                 </div>
                 <button type="button" class="evento__fechar" data-fechar>← Voltar para a agenda</button>
+                {e.data.arte && (
+                  <img class="evento__arte" src={e.data.arte} alt={`Arte de ${e.data.nome}`} loading="lazy" />
+                )}
               </div>
             </article>
           ))
@@ -828,9 +828,9 @@ const resumoEncontro = (e: {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'voltar'
-      'arte'
       'info'
-      'acao';
+      'acao'
+      'arte';
     gap: 1.1rem 2rem;
     margin-top: 1.2rem;
     padding-top: 1.2rem;
@@ -841,11 +841,17 @@ const resumoEncontro = (e: {
     display: none;
   }
 
+  /* A arte fecha o detalhe, por baixo das informações: o recorte escolhido
+     no painel aparece inteiro (contain), sem recorte novo e sem vazar. */
   .evento__arte {
     grid-area: arte;
+    display: block;
     width: 100%;
-    max-height: 430px;
-    object-fit: cover;
+    height: auto;
+    max-height: min(70vh, 620px);
+    object-fit: contain;
+    object-position: center;
+    background: var(--paper-2);
     border: 1px solid var(--line-strong);
   }
 
@@ -884,8 +890,8 @@ const resumoEncontro = (e: {
     .evento__detalhe {
       grid-template-areas:
         'voltar voltar'
-        'arte arte'
-        'info acao';
+        'info acao'
+        'arte arte';
       grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
       gap: 1.4rem 2rem;
     }
