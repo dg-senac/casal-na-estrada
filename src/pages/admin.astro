@@ -69,6 +69,25 @@ const chave = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
   .pn-vinculo small { display:block; }
   .pn-vinculo[hidden], .pn-editor-viagem [hidden] { display:none!important; }
 
+  .pn-editor-arte { margin-block:1.5rem; padding:1.2rem; border:1px solid var(--line-strong); border-top:4px solid var(--rust); }
+  .pn-editor-arte h3 { font:400 1.6rem var(--serif); }
+  .pn-editor-arte [hidden] { display:none!important; }
+  .pn-arte-zona { display:block; width:100%; padding:1.2rem; border:2px dashed var(--line-strong); background:#faf7ef; cursor:pointer; font:600 .95rem var(--body); color:var(--ink); }
+  .pn-arte-zona:hover, .pn-arte-zona:focus-visible { border-color:var(--rust); }
+  .pn-arte-dica { font-size:.82rem; color:var(--ink-mute); margin:.45rem 0 0; }
+  .pn-arte-canvas { display:block; width:100%; height:auto; margin-top:1rem; border-radius:8px; background:#191512; touch-action:none; cursor:grab; }
+  .pn-arte-controles { display:flex; flex-wrap:wrap; gap:.9rem; align-items:center; margin-top:.7rem; }
+  .pn-arte-ratios { display:flex; gap:.3rem; border:1px solid var(--line); padding:.25rem; }
+  .pn-arte-ratios button { border:0; background:none; padding:.35rem .65rem; cursor:pointer; font:.82rem var(--body); color:var(--ink); }
+  .pn-arte-ratios button.pn-ativo { background:var(--ink); color:var(--paper); font-weight:600; }
+  .pn-arte-zoom { display:flex; gap:.5rem; align-items:center; font-size:.85rem; }
+  .pn-arte-zoom input { accent-color:var(--rust); }
+  .pn-arte-acoes { display:flex; gap:.6rem; margin-top:.9rem; flex-wrap:wrap; }
+  .pn-arte-preview { display:flex; gap:.9rem; align-items:center; margin-top:.9rem; padding:.7rem; border:1px solid var(--line); background:#faf7ef; }
+  .pn-arte-preview img { width:150px; height:84px; object-fit:cover; border:1px solid var(--line-strong); flex-shrink:0; }
+  .pn-arte-preview span { font-size:.85rem; color:var(--ink-soft); flex:1; overflow-wrap:anywhere; }
+  .pn-arte-status { font-size:.85rem; margin-top:.6rem; min-height:1.2em; }
+
   [data-upload-video] video { display:block; width:min(100%,480px); max-height:300px; margin-block:1rem; }
   [data-upload-video] video[hidden] { display:none; }
   .pn-revisao-item { padding: 1rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }

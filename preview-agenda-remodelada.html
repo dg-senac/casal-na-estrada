@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prévia — Agenda de encontros remodelada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,700&family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#15120e; --paper-2:#1b1712; --paper-3:#221d17; --couro:#0d0b08;
+    --ink:#ece4d3; --ink-2:#ded5c2; --ink-soft:#b7ae9b; --ink-mute:#8a8170;
+    --rust:#c0341c; --rust-text:#e0684a;
+    --line:rgba(236,228,211,.16); --line-strong:rgba(236,228,211,.42);
+    --serif:'Bodoni Moda','Times New Roman',serif;
+    --sans:'Barlow Condensed','Arial Narrow',sans-serif;
+    --body:'Inter','Helvetica Neue',system-ui,sans-serif;
+    --wrap:1160px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--wrap);margin:0 auto;padding:0 clamp(1rem,3vw,2.4rem)}
+
+  .faixa{background:var(--couro);border-bottom:1px solid var(--line);padding:.65rem 0;font-size:.82rem;color:var(--ink-soft)}
+  .faixa b{color:var(--rust-text)}
+  .faixa span{opacity:.75}
+
+  /* grupo */
+  .grupo-titulo{font-family:var(--serif);font-size:1.7rem;font-weight:400;margin:2.4rem 0 1rem;padding-bottom:.7rem;border-bottom:1px solid var(--line-strong)}
+  .grupo-titulo small{font:600 .7rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-mute);margin-left:.7rem;vertical-align:middle}
+
+  /* ===== CARD ENXUTO ===== */
+  .lista{display:flex;flex-direction:column}
+  .card{display:grid;grid-template-columns:92px minmax(0,1fr) 210px;gap:1.4rem;align-items:center;
+    width:100%;text-align:left;font:inherit;color:inherit;background:transparent;border:0;
+    border-bottom:1px solid var(--line);padding:1.15rem .4rem;cursor:pointer;transition:.15s}
+  .card:hover,.card:focus-visible{background:var(--paper-2);outline:none}
+  .card:hover .card__thumb,.card:focus-visible .card__thumb{border-color:var(--rust-text)}
+  .card:hover .card__ver{transform:translateX(4px)}
+
+  .data{display:grid;justify-items:center;border:1px solid var(--line-strong);background:var(--paper-2);padding:.6rem .4rem .5rem;align-self:start}
+  .data .d{font-family:var(--serif);font-size:2.1rem;line-height:1}
+  .data .m{font:600 .76rem var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--rust-text)}
+  .data .a{font:500 .66rem var(--sans);letter-spacing:.16em;color:var(--ink-mute)}
+
+  .corpo h3{margin:.1rem 0 .3rem;font:700 clamp(1.25rem,2vw,1.6rem)/1.1 var(--sans);text-transform:uppercase;letter-spacing:.02em}
+  .chip{font:600 .66rem var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);border:1px solid var(--line-strong);padding:.14rem .5rem .1rem;vertical-align:middle;margin-left:.55rem;white-space:nowrap}
+  .chip--andamento{color:var(--rust-text);border-color:var(--rust-text)}
+  .chip--cancelado{color:var(--rust-text);border-color:currentColor}
+  .local{font:600 .8rem var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-mute);margin:0 .1rem .45rem}
+  .teaser{margin:0;font-size:.9rem;color:var(--ink-soft)}
+  .teaser .sep{color:var(--ink-mute);margin:0 .45rem}
+  .card__ver{display:inline-block;margin-top:.5rem;font:600 .78rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--rust-text);transition:.15s}
+
+  .card__thumb{width:210px;height:118px;object-fit:cover;border:1px solid var(--line);display:block;transition:.15s;background:var(--paper-3)}
+  .card__sem{width:210px;height:118px;border:1px dashed var(--line-strong);display:flex;align-items:center;justify-content:center;text-align:center;
+    font:600 .7rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-mute);
+    background:repeating-linear-gradient(-45deg,transparent 0 12px,rgba(236,228,211,.03) 12px 24px)}
+
+  .card--cancelado{background:repeating-linear-gradient(-45deg,transparent 0 14px,rgba(236,228,211,.028) 14px 28px)}
+  .card--cancelado h3{color:var(--ink-soft);text-decoration:line-through;text-decoration-thickness:2px;text-decoration-color:var(--rust)}
+
+  /* ===== DETALHE ===== */
+  .detalhe{padding-bottom:3.5rem}
+  .detalhe[hidden],.lista-wrap[hidden]{display:none}
+  .voltar{display:inline-flex;gap:.5rem;align-items:center;background:none;border:0;color:var(--rust-text);
+    font:600 .8rem var(--sans);letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:1.8rem 0 .2rem}
+  .voltar:hover{text-decoration:underline}
+
+  .hero{position:relative;border:1px solid var(--line-strong);background:var(--paper-2);overflow:hidden}
+  .hero img{width:100%;max-height:430px;object-fit:cover;display:block}
+  .hero .sem{min-height:240px;display:flex;flex-direction:column;gap:.4rem;align-items:center;justify-content:center;
+    color:var(--ink-mute);font:600 .78rem var(--sans);letter-spacing:.16em;text-transform:uppercase;text-align:center;
+    background:repeating-linear-gradient(-45deg,transparent 0 14px,rgba(236,228,211,.03) 14px 28px)}
+  .hero .sem em{font-style:normal;font-family:var(--body);font-weight:400;letter-spacing:0;text-transform:none;font-size:.84rem;opacity:.8}
+
+  .grade{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:2.5rem;margin-top:1.6rem}
+  @media (max-width:860px){.grade{grid-template-columns:1fr}.card{grid-template-columns:76px minmax(0,1fr)}.card__thumb,.card__sem{display:none}}
+
+  .info h1{font:400 clamp(1.9rem,4vw,2.7rem)/1.1 var(--serif);margin:.3rem 0 .6rem}
+  .info .quando{font-size:.95rem;color:var(--ink-2);margin:.35rem 0}
+  .info .quando time{color:var(--ink)}
+  .obs{border-left:2px solid var(--rust);padding:.15rem 0 .15rem .9rem;margin:1.1rem 0;font-size:.95rem;color:var(--ink-2)}
+  .fonte{font-size:.88rem}
+  .fonte a,.conf{color:var(--ink-soft)}
+  .conf{font-size:.8rem;margin-top:.5rem}
+
+  /* coluna de ações (mesma do site) */
+  .acoes{display:flex;flex-direction:column;gap:1.05rem;align-items:flex-start}
+  .btn-agenda{display:inline-flex;align-items:center;gap:.6rem;border:1px solid var(--line-strong);
+    padding:.72rem 1.1rem;font:600 .82rem var(--sans);letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink);text-decoration:none;transition:.15s}
+  .btn-agenda:hover{border-color:var(--ink);background:var(--paper-2)}
+  .link-arrow{font:600 .82rem var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--ink);
+    text-decoration:none;border-bottom:1px solid var(--line-strong);padding-bottom:.28rem;transition:.15s}
+  .link-arrow:hover{color:var(--rust-text);border-color:var(--rust-text)}
+  .acoes .nota{font-size:.75rem;color:var(--ink-mute);border-top:1px dashed var(--line);padding-top:.8rem;width:100%}
+
+  footer{border-top:1px solid var(--line);margin-top:2rem;padding:1.4rem 0 2.6rem;font-size:.78rem;color:var(--ink-mute);text-align:center}
+</style>
+</head>
+<body>
+
+<div class="faixa"><div class="wrap"><b>Prévia da agenda remodelada</b> — clique em um encontro para ver o detalhe com arte e informações completas. <span>Conteúdo de exemplo · nada é salvo.</span></div></div>
+
+<div class="wrap">
+  <!-- ============ LISTA (cards enxutos) ============ -->
+  <div class="lista-wrap" id="lista-wrap">
+    <h2 class="grupo-titulo">Próximos <small>3 encontros</small></h2>
+    <div class="lista" id="proximos"></div>
+
+    <h2 class="grupo-titulo">Encerrados</h2>
+    <div class="lista" id="encerrados"></div>
+  </div>
+
+  <!-- ============ DETALHE ============ -->
+  <section class="detalhe" id="detalhe" hidden>
+    <button class="voltar" id="voltar">← Voltar para a agenda</button>
+    <div id="hero"></div>
+    <div class="grade">
+      <div class="info" id="info"></div>
+      <div class="acoes" id="acoes"></div>
+    </div>
+  </section>
+</div>
+
+<footer>Prévia para aprovação · no site real, cada detalhe vira <b style="color:var(--ink-soft)">/encontros/#encontro-id</b> (link compartilhável) e a arte vem do bloco de recorte do painel.</footer>
+
+<script>
+/* ---- arte de exemplo: flyer do Orobó (o mesmo estilo virá do recorte do painel) ---- */
+const arteOrubo = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540">
+<rect width="960" height="540" fill="#17130f"/>
+<rect x="18" y="18" width="924" height="504" fill="none" stroke="#c0341c" stroke-width="5"/>
+<rect x="34" y="34" width="892" height="472" fill="none" stroke="rgba(236,228,211,.35)" stroke-width="1.5"/>
+<text x="480" y="150" fill="#ece4d3" font-family="Georgia,serif" font-size="34" letter-spacing="10" text-anchor="middle">15 · 16 · 17 DE JANEIRO</text>
+<text x="480" y="266" fill="#ece4d3" font-family="Georgia,serif" font-weight="bold" font-size="92" text-anchor="middle">3º OROBÓ</text>
+<text x="480" y="360" fill="#e0684a" font-family="Georgia,serif" font-weight="bold" font-size="92" text-anchor="middle">MOTOFEST</text>
+<text x="480" y="440" fill="#b7ae9b" font-family="Arial Narrow,sans-serif" font-size="30" letter-spacing="6" text-anchor="middle">OROBÓ — PE · A PARTIR DAS 18H</text>
+<circle cx="480" cy="486" r="5" fill="#c0341c"/></svg>`);
+
+const eventos = [
+  { id:'orobo', grupo:'proximos', dia:'15', mes:'JAN', ano:'2027', nome:'3º Orobó Motofest', chip:'Em breve', chipCls:'',
+    local:'Orobó — PE · Local não confirmado',
+    teaser:'Início às <time>18:00</time><span class="sep">·</span>De15 a17 de janeiro',
+    quando:['<time>15 de janeiro de2027</time>, sexta, a <time>17 de janeiro</time>, domingo',
+            'Início às <time>18:00</time> · horário de Recife (UTC−03)',
+            'Término às <time>09:00</time> · horário de Recife (UTC−03)'],
+    obs:'Venha participar conosco no 3º MotoFest de Orobó a partir das18h!',
+    fonte:true, conf:'Última conferência: 22/12/2026', art:arteOrubo },
+  { id:'gaianos', grupo:'proximos', dia:'20', mes:'JAN', ano:'2027', nome:'1º Moto Encontro de Gaianos', chip:'A confirmar', chipCls:'',
+    local:'Gaianos — PE · Pátio da Feira',
+    teaser:'De10:00 às16:00<span class="sep">·</span>Data a confirmar',
+    quando:['<time>20 de janeiro de2027</time> (a confirmar)',
+            'De <time>10:00</time> a <time>16:00</time> · horário de Recife (UTC−03)'],
+    obs:'Primeira edição — rota tranquila pela zona da mata.',
+    fonte:false, conf:null, art:null },
+  { id:'pesqueira', grupo:'encerrados', dia:'27', mes:'NOV', ano:'2026', nome:'Pesqueira Moto Rock', chip:'Encerrado', chipCls:'',
+    local:'Pesqueira — PE · Praça da Bandeira',
+    teaser:'De27 a29 de novembro<span class="sep">·</span>Encerrado',
+    quando:['<time>27 a29 de novembro de2026</time>','Início às <time>18:00</time> · horário de Recife (UTC−03)'],
+    obs:'Três dias de rock e estrada. Fotos no álbum do encontro.',
+    fonte:true, conf:'Última conferência: 30/11/2026', art:null },
+];
+
+function card(ev){
+  const b = document.createElement('button');
+  b.className = 'card' + (ev.cancelado ? ' card--cancelado' : '');
+  b.innerHTML = `
+    <span class="data"><span class="d">${ev.dia}</span><span class="m">${ev.mes}</span><span class="a">${ev.ano}</span></span>
+    <span class="corpo">
+      <h3>${ev.nome}<span class="chip ${ev.chipCls}">${ev.chip}</span></h3>
+      <p class="local">${ev.local}</p>
+      <p class="teaser">${ev.teaser}</p>
+      <span class="card__ver">Ver detalhes →</span>
+    </span>
+    ${ev.art ? `<img class="card__thumb" src="${ev.art}" alt="" />` : `<span class="card__sem">sem arte<br/>fundo neutro</span>`}`;
+  b.addEventListener('click', () => abrir(ev));
+  return b;
+}
+document.getElementById('proximos').append(...eventos.filter(e=>e.grupo==='proximos').map(card));
+document.getElementById('encerrados').append(...eventos.filter(e=>e.grupo==='encerrados').map(card));
+
+const G = 'https://fonts.googleapis.com';
+function abrir(ev){
+  document.getElementById('hero').innerHTML = `<div class="hero">${
+    ev.art ? `<img src="${ev.art}" alt="Arte de ${ev.nome}" />`
+           : `<div class="sem">Sem arte para este encontro<em>a arte é enviada e recortada pelo painel</em></div>`}</div>`;
+
+  document.getElementById('info').innerHTML = `
+    <p class="local" style="margin-top:1.2rem">Encontro</p>
+    <h1>${ev.nome}</h1>
+    <p style="margin:.2rem 0 .9rem"><span class="chip ${ev.chipCls}">${ev.chip}</span></p>
+    ${ev.quando.map(q=>`<p class="quando">${q}</p>`).join('')}
+    <p class="quando"><b>Onde:</b> ${ev.local}</p>
+    ${ev.obs ? `<p class="obs">${ev.obs}</p>` : ''}
+    ${ev.fonte ? `<p class="fonte"><a href="#" onclick="return false">Ver fonte oficial ↗</a></p>` : ''}
+    ${ev.conf ? `<p class="conf">${ev.conf}</p>` : ''}`;
+
+  document.getElementById('acoes').innerHTML = `
+    <a class="btn-agenda" href="#" onclick="return false">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="#4285F4" aria-hidden="true"><path d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/></svg>
+      <span>Adicionar ao Google Agenda</span></a>
+    <a class="link-arrow" href="#" onclick="return false">Como chegar (Google Maps) ↗</a>
+    <a class="link-arrow" href="#" onclick="return false">Waze ↗</a>
+    <a class="link-arrow" href="#" onclick="return false">Compartilhar no WhatsApp ↗</a>
+    <a class="link-arrow" href="#" onclick="return false">Vou também →</a>
+    <p class="nota">No site real, esta tela é o endereço <b>/encontros/#encontro-id</b> — dá pra compartilhar direto no grupo.</p>`;
+
+  document.getElementById('lista-wrap').hidden = true;
+  document.getElementById('detalhe').hidden = false;
+  window.scrollTo({ top:0, behavior:'smooth' });
+}
+document.getElementById('voltar').addEventListener('click', () => {
+  document.getElementById('detalhe').hidden = true;
+  document.getElementById('lista-wrap').hidden = false;
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+</script>
+</body>
+</html>

@@ -59,6 +59,22 @@ import { url } from '../lib/url';
   </div>
 </footer>
 
+<div class="aviso-modal" data-avisos-modal hidden>
+  <div class="aviso-modal__cartao" role="dialog" aria-modal="true" aria-labelledby="aviso-modal-titulo">
+    <p class="aviso-modal__sino" aria-hidden="true">🔔</p>
+    <h2 id="aviso-modal-titulo">Receba as novidades na hora</h2>
+    <p class="aviso-modal__texto">
+      Um toque no celular e avisamos quando sair história nova no Diário, álbum de fotos,
+      encontro confirmado e outros recados do casal. Sem spam — só quando tiver novidade.
+    </p>
+    <div class="aviso-modal__acoes">
+      <button type="button" class="btn aviso-modal__sim" data-avisos-sim>Ativar avisos</button>
+      <button type="button" class="aviso-modal__nao" data-avisos-nao>Agora não</button>
+    </div>
+    <p class="aviso-modal__status" data-avisos-status role="status"></p>
+  </div>
+</div>
+
 <script>
   // Avisos push: o visitante ativa daqui; o painel dispara quando publica.
   const FUNCAO_INSCREVER = `${import.meta.env.PUBLIC_SUPABASE_URL}/functions/v1/push-inscrever`;
@@ -70,6 +86,68 @@ import { url } from '../lib/url';
     for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
     return bytes;
   };
+
+  // Compartilhado entre o botão do rodapé e o modal de primeira visita.
+  const situacaoDe = async (botao: HTMLElement) => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub && Notification.permission === 'granted') {
+      botao.textContent = '✓ Avisos ligados — toque para desligar';
+      botao.dataset.estado = 'ligado';
+    } else {
+      botao.textContent = '🔔 Receber avisos';
+      botao.dataset.estado = 'desligado';
+    }
+  };
+
+  async function alternarAvisos(botao: HTMLElement, nota: HTMLElement | null) {
+    try {
+      if (botao.dataset.estado === 'ligado') {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg.pushManager.getSubscription();
+        const endpoint = sub?.endpoint;
+        await sub?.unsubscribe();
+        if (endpoint) {
+          await fetch(FUNCAO_INSCREVER, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ acao: 'remover', endpoint }),
+          });
+        }
+        if (nota) nota.textContent = 'Avisos desligados. É só pedir de novo.';
+        await situacaoDe(botao);
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) {
+        if (nota) nota.textContent = 'Aguarde a página terminar de carregar e tente de novo.';
+        return;
+      }
+      const permissao = await Notification.requestPermission();
+      if (permissao !== 'granted') {
+        if (nota) nota.textContent = 'Permissão negada pelo navegador.';
+        return;
+      }
+      const resposta = await fetch(`${import.meta.env.BASE_URL}push-chave.json`.replace(/([^:]\/)\/+/g, '$1'));
+      const { chave } = await resposta.json();
+      const pronta = await navigator.serviceWorker.ready;
+      const sub = await pronta.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: bytesDeBase64Url(chave),
+      });
+      const enviado = await fetch(FUNCAO_INSCREVER, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ acao: 'inscrever', endpoint: sub.endpoint, keys: sub.toJSON().keys }),
+      });
+      if (!enviado.ok) throw new Error('recusado');
+      if (nota) nota.textContent = 'Pronto! Avisaremos aqui quando tiver novidade.';
+      await situacaoDe(botao);
+    } catch {
+      if (nota) nota.textContent = 'Não consegui ativar agora — tente de novo em instantes.';
+    }
+  }
 
   let controleAvisos: AbortController | undefined;
   async function iniciarAvisos() {
@@ -95,17 +173,7 @@ import { url } from '../lib/url';
       return;
     }
 
-    const situacao = async () => {
-      const reg = await navigator.serviceWorker.getRegistration();
-      const sub = await reg?.pushManager.getSubscription();
-      if (sub && Notification.permission === 'granted') {
-        botao.textContent = '✓ Avisos ligados — toque para desligar';
-        botao.dataset.estado = 'ligado';
-      } else {
-        botao.textContent = '🔔 Receber avisos';
-        botao.dataset.estado = 'desligado';
-      }
-    };
+    const situacao = () => situacaoDe(botao);
     await situacao();
 
     // Auto-reparo: inscrição local sem linha no servidor (ex.: falha
@@ -131,65 +199,168 @@ import { url } from '../lib/url';
       () => {
         if (sinal.aborted) return;
         botao.disabled = true;
-        (async () => {
-          try {
-            if (botao.dataset.estado === 'ligado') {
-              const reg = await navigator.serviceWorker.ready;
-              const sub = await reg.pushManager.getSubscription();
-              const endpoint = sub?.endpoint;
-              await sub?.unsubscribe();
-              if (endpoint) {
-                await fetch(FUNCAO_INSCREVER, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ acao: 'remover', endpoint }),
-                });
-              }
-              if (nota) nota.textContent = 'Avisos desligados. É só pedir de novo.';
-              await situacao();
-              return;
-            }
-
-            const reg = await navigator.serviceWorker.getRegistration();
-            if (!reg) {
-              if (nota) nota.textContent = 'Aguarde a página terminar de carregar e tente de novo.';
-              return;
-            }
-            const permissao = await Notification.requestPermission();
-            if (permissao !== 'granted') {
-              if (nota) nota.textContent = 'Permissão negada pelo navegador.';
-              return;
-            }
-            const resposta = await fetch(`${import.meta.env.BASE_URL}push-chave.json`.replace(/([^:]\/)\/+/g, '$1'));
-            const { chave } = await resposta.json();
-            const pronta = await navigator.serviceWorker.ready;
-            const sub = await pronta.pushManager.subscribe({
-              userVisibleOnly: true,
-              applicationServerKey: bytesDeBase64Url(chave),
-            });
-            const enviado = await fetch(FUNCAO_INSCREVER, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ acao: 'inscrever', endpoint: sub.endpoint, keys: sub.toJSON().keys }),
-            });
-            if (!enviado.ok) throw new Error('recusado');
-            if (nota) nota.textContent = 'Pronto! Avisaremos aqui quando tiver novidade.';
-            await situacao();
-          } catch {
-            if (nota) nota.textContent = 'Não consegui ativar agora — tente de novo em instantes.';
-          } finally {
-            botao.disabled = false;
-          }
-        })();
+        alternarAvisos(botao, nota).finally(() => {
+          botao.disabled = false;
+        });
       },
       { signal: sinal }
     );
+
+    // Modal de primeira visita: pergunta uma única vez (localStorage) e
+    // só quando o navegador ainda não decidiu sobre notificação.
+    const modal = document.querySelector<HTMLElement>('[data-avisos-modal]');
+    if (modal) {
+      const pedido = () => {
+        try {
+          return localStorage.getItem('casal-avisos-pedido');
+        } catch {
+          return 'bloqueado';
+        }
+      };
+      const guardar = (valor: string) => {
+        try {
+          localStorage.setItem('casal-avisos-pedido', valor);
+        } catch {
+          /* sem armazenamento: não insiste de novo nesta visita */
+        }
+      };
+      const fechar = () => {
+        modal.hidden = true;
+      };
+      const suportado = () =>
+        'Notification' in window && 'serviceWorker' in navigator && Notification.permission === 'default';
+      if (!pedido() && suportado()) {
+        const espera = window.setTimeout(() => {
+          if (!modal.isConnected || pedido() || !suportado()) return;
+          modal.hidden = false;
+          modal.querySelector<HTMLButtonElement>('[data-avisos-sim]')?.focus();
+        }, 1600);
+        sinal.addEventListener('abort', () => window.clearTimeout(espera));
+      }
+      modal.querySelector('[data-avisos-nao]')?.addEventListener(
+        'click',
+        () => {
+          guardar('recusado');
+          fechar();
+        },
+        { signal: sinal }
+      );
+      modal.addEventListener(
+        'click',
+        (ev) => {
+          if (ev.target !== modal) return;
+          guardar('recusado');
+          fechar();
+        },
+        { signal: sinal }
+      );
+      document.addEventListener(
+        'keydown',
+        (ev) => {
+          if (ev.key === 'Escape' && !modal.hidden) {
+            guardar('recusado');
+            fechar();
+          }
+        },
+        { signal: sinal }
+      );
+      modal.querySelector<HTMLButtonElement>('[data-avisos-sim]')?.addEventListener(
+        'click',
+        (ev) => {
+          const alvo = ev.currentTarget as HTMLButtonElement;
+          const status = modal.querySelector<HTMLElement>('[data-avisos-status]');
+          alvo.disabled = true;
+          if (status) status.textContent = 'Pedindo permissão ao navegador…';
+          alternarAvisos(alvo, status).finally(() => {
+            if (Notification.permission === 'granted') {
+              guardar('aceito');
+              if (status) status.textContent = 'Pronto! Avisaremos quando tiver novidade.';
+              window.setTimeout(fechar, 1700);
+            } else {
+              alvo.disabled = false;
+            }
+          });
+        },
+        { signal: sinal }
+      );
+    }
   }
   document.addEventListener('astro:page-load', () => iniciarAvisos().catch(() => {}));
   iniciarAvisos().catch(() => {});
 </script>
 
 <style>
+  .aviso-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(13, 11, 8, 0.74);
+  }
+
+  .aviso-modal[hidden] {
+    display: none;
+  }
+
+  .aviso-modal__cartao {
+    width: min(440px, 100%);
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--rust);
+    padding: clamp(1.4rem, 4vw, 2rem);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    text-align: center;
+  }
+
+  .aviso-modal__sino {
+    font-size: 1.9rem;
+    margin: 0 0 0.3rem;
+  }
+
+  .aviso-modal__cartao h2 {
+    font: 400 clamp(1.4rem, 4vw, 1.8rem)/1.2 var(--serif);
+    margin: 0 0 0.6rem;
+  }
+
+  .aviso-modal__texto {
+    font-size: 0.92rem;
+    color: var(--ink-soft);
+    margin: 0 0 1.2rem;
+  }
+
+  .aviso-modal__acoes {
+    display: flex;
+    gap: 0.8rem;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .aviso-modal__nao {
+    background: none;
+    border: 0;
+    padding: 0.5rem 0.7rem;
+    font: 600 0.82rem var(--sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    cursor: pointer;
+  }
+
+  .aviso-modal__nao:hover {
+    color: var(--ink);
+  }
+
+  .aviso-modal__status {
+    min-height: 1.2em;
+    font-size: 0.84rem;
+    color: var(--rust-text);
+    margin: 0.9rem 0 0;
+  }
+
   .foot {
     background: var(--couro);
     color: rgba(236, 229, 214, 0.72);

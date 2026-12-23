@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Protótipo — Arte dos encontros</title>
+<style>
+  :root{
+    --paper:#ece4d3; --paper2:#f5efe2; --ink:#241f1a; --line:#c9bda5;
+    --rust:#a9321c; --rust-bright:#e0684a; --dark:#15120e; --mut:#6d6357;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:980px;margin:0 auto;padding:0 1rem}
+  h1,h2,h3,.serif{font-family:Georgia,"Times New Roman",serif}
+  a{color:var(--rust)}
+
+  /* topo do protótipo */
+  .proto-topo{background:var(--dark);color:#ece4d3;padding:1.2rem 0 .9rem;border-bottom:4px solid var(--rust)}
+  .proto-topo h1{margin:.1rem 0 .2rem;font-size:1.5rem}
+  .proto-topo p{margin:0;opacity:.8;font-size:.9rem}
+  .abas{display:flex;gap:.5rem;margin-top:.9rem;flex-wrap:wrap}
+  .aba{background:transparent;border:1px solid #5a5148;color:#ece4d3;padding:.55rem 1rem;border-radius:99px;cursor:pointer;font:.9rem system-ui}
+  .aba.ativa{background:var(--rust-bright);border-color:var(--rust-bright);color:#1b120d;font-weight:600}
+  .nota-proto{background:#fff6dd;border:1px dashed #b58b1f;padding:.6rem .9rem;font-size:.9rem;margin:1rem 0;border-radius:8px}
+
+  /* rótulo de novidade */
+  .novo-tag{display:inline-block;background:var(--rust);color:#fff;font:.7rem/1 system-ui;letter-spacing:.14em;padding:.32rem .55rem;border-radius:3px;vertical-align:middle}
+  .callout{position:relative;background:#fff;border:1.5px dashed var(--rust);border-radius:10px;padding:.7rem .9rem;font-size:.88rem;color:#5c2a1c;margin:.8rem 0}
+  .callout b{color:var(--rust)}
+
+  /* ===== TELA ADMIN ===== */
+  .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.4rem;margin-top:1.2rem}
+  @media (max-width:840px){.cols{grid-template-columns:1fr}}
+  .form-card{background:var(--paper2);border:1px solid var(--line);border-radius:12px;padding:1.2rem}
+  .form-card h2{margin:.1rem 0 1rem;font-size:1.25rem}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:.7rem .8rem}
+  .f{display:flex;flex-direction:column;gap:.25rem;font-size:.85rem}
+  .f span{font-weight:600}
+  .f input,.f textarea{padding:.5rem .6rem;border:1px solid var(--line);border-radius:7px;background:#fff;font:.95rem system-ui;color:var(--ink)}
+  .f input:focus,.f textarea:focus{outline:2px solid var(--rust-bright);border-color:transparent}
+  .c3{grid-column:span 3}.c4{grid-column:span 4}.c2{grid-column:span 2}.c6{grid-column:span 6}
+  .toggles{display:flex;gap:1.2rem;flex-wrap:wrap;margin-top:.9rem;font-size:.9rem}
+  .toggles label{display:flex;gap:.4rem;align-items:center}
+  .dica{font-size:.78rem;color:var(--mut);margin:.1rem 0 0}
+
+  /* bloco de arte */
+  .bloco-arte{border:1.5px solid var(--line);border-top:4px solid var(--rust);border-radius:10px;margin:1.2rem 0 0;padding:.9rem .9rem 1rem;background:#fff}
+  .bloco-arte legend{padding:0 .4rem;font:600 .95rem Georgia,serif;color:var(--rust)}
+  .upload{border:2px dashed var(--line);border-radius:10px;padding:1.3rem 1rem;text-align:center;cursor:pointer;background:#faf7ef;transition:.15s}
+  .upload:hover,.upload.arrastando{border-color:var(--rust-bright);background:#fdf3ec}
+  .upload p{margin:.3rem 0 0;font-size:.85rem;color:var(--mut)}
+  .btn{display:inline-block;background:var(--rust);color:#fff;border:0;border-radius:8px;padding:.6rem 1.1rem;font:600 .95rem system-ui;cursor:pointer}
+  .btn:hover{background:#8d2817}
+  .btn--claro{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn--claro:hover{background:#f2ecdf}
+  .btn--fantasma{background:transparent;color:var(--rust);border:1px solid var(--rust)}
+  .btn--fantasma:hover{background:#fbeee9}
+
+  .recorte{margin-top:.9rem}
+  .recorte canvas{width:100%;height:auto;display:block;border-radius:8px;background:#191512;touch-action:none;cursor:grab}
+  .recorte canvas.arrastando{cursor:grabbing}
+  .controles{display:flex;gap:.9rem;flex-wrap:wrap;align-items:center;margin-top:.7rem;font-size:.85rem}
+  .ratios{display:flex;gap:.3rem;background:#f2ecdf;border:1px solid var(--line);border-radius:8px;padding:.25rem}
+  .ratios button{border:0;background:transparent;padding:.35rem .6rem;border-radius:6px;cursor:pointer;font:.8rem system-ui;color:var(--ink)}
+  .ratios button.ativa{background:var(--dark);color:#fff;font-weight:600}
+  .zoom{display:flex;gap:.5rem;align-items:center;min-width:180px}
+  .zoom input{flex:1;accent-color:var(--rust)}
+  .acoes-recorte{display:flex;gap:.6rem;margin-top:.8rem;flex-wrap:wrap}
+  .preview{display:flex;gap:.8rem;align-items:center;margin-top:.9rem;background:#f7f3ea;border:1px solid var(--line);border-radius:8px;padding:.6rem}
+  .preview img{width:132px;height:74px;object-fit:cover;border-radius:5px;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+  .preview p{margin:0;font-size:.83rem;color:var(--mut)}
+  .preview b{display:block;color:var(--ink);font-size:.9rem}
+
+  .lado{font-size:.9rem}
+  .lado h3{margin:.2rem 0 .5rem;font-size:1.02rem}
+  .lado ol{padding-left:1.1rem;margin:.3rem 0 1.2rem}
+  .lado li{margin-bottom:.45rem}
+  .fluxo{background:var(--dark);color:#ece4d3;border-radius:10px;padding:.9rem 1rem;font-size:.85rem}
+  .fluxo b{color:var(--rust-bright)}
+  .fluxo code{background:#2b2521;padding:.1rem .35rem;border-radius:4px;font-size:.8rem}
+
+  /* ===== TELA PÚBLICA ===== */
+  .site{margin-top:1.2rem}
+  .site-topo{background:var(--dark);color:#ece4d3;border-radius:10px 10px 0 0;padding:.9rem 1.1rem;display:flex;justify-content:space-between;align-items:center}
+  .site-topo .marca{font:700 1.05rem Georgia,serif}
+  .site-topo .marca em{color:var(--rust-bright);font-style:normal}
+  .site-topo nav{display:flex;gap:.9rem;font-size:.82rem;opacity:.85}
+  .site-corpo{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:1.2rem}
+  .site-corpo h2{font-size:1.5rem;margin:.1rem 0 .2rem}
+  .site-corpo .eyebrow{font:.7rem system-ui;letter-spacing:.16em;color:var(--rust);text-transform:uppercase;margin:0}
+
+  .lista{display:flex;flex-direction:column;gap:.8rem;margin-top:1rem}
+  .card{display:grid;grid-template-columns:64px minmax(0,1fr) 150px;gap:.9rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.7rem .8rem;background:var(--paper2);cursor:pointer;transition:.15s;text-align:left;font:inherit;color:inherit;width:100%}
+  .card:hover{border-color:var(--rust-bright);box-shadow:0 2px 10px rgba(169,50,28,.12);transform:translateY(-1px)}
+  .card .data{background:var(--dark);color:#ece4d3;border-radius:8px;text-align:center;padding:.45rem .2rem}
+  .card .data .d{font:700 1.35rem Georgia,serif;line-height:1}
+  .card .data .m{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+  .card h3{margin:0 0 .15rem;font-size:1.08rem}
+  .card .meta{margin:0;font-size:.85rem;color:var(--mut)}
+  .chip{display:inline-block;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:.22rem .5rem;border-radius:99px;font-weight:700;vertical-align:middle;margin-left:.4rem}
+  .chip--breve{background:#fbeee9;color:var(--rust)}
+  .chip--encerrado{background:#e7e1d4;color:var(--mut)}
+  .chip--cancelado{background:var(--dark);color:#ffd9d0}
+  .card .thumb{width:150px;height:84px;object-fit:cover;border-radius:6px;display:block}
+  .card .sem-arte{width:150px;height:84px;border-radius:6px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--mut);background:repeating-linear-gradient(45deg,#f3eee2,#f3eee2 8px,#efe8d9 8px,#efe8d9 16px);text-align:center;padding:.3rem}
+  .card .ver{grid-column:2/4;font-size:.8rem;color:var(--rust);font-weight:600;margin:.15rem 0 0}
+
+  /* detalhe */
+  .detalhe{margin-top:1rem;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper2)}
+  .detalhe[hidden]{display:none}
+  .voltar{display:inline-flex;gap:.4rem;align-items:center;background:none;border:0;color:var(--rust);font:600 .9rem system-ui;cursor:pointer;padding:.8rem 1rem 0}
+  .hero{position:relative;margin:.6rem 1rem 0;border-radius:10px;overflow:hidden;min-height:210px;background:var(--dark)}
+  .hero img{width:100%;max-height:380px;object-fit:cover;display:block}
+  .hero .sem-arte-hero{min-height:210px;display:flex;flex-direction:column;gap:.3rem;align-items:center;justify-content:center;color:#8d8375;font-size:.85rem;background:repeating-linear-gradient(45deg,#1d1915,#1d1915 10px,#221d18 10px,#221d18 20px)}
+  .detalhe-corpo{padding:1rem 1.2rem 1.3rem}
+  .detalhe-corpo h2{margin:.2rem 0 .3rem;font-size:1.7rem}
+  .detalhe-corpo .quando{margin:.2rem 0;font-size:.95rem}
+  .detalhe-corpo .obs{background:#fff;border-left:3px solid var(--rust);padding:.6rem .8rem;font-size:.9rem;margin:.8rem 0;border-radius:0 8px 8px 0}
+  .acoes{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1rem}
+  .acoes .btn{font-size:.87rem;padding:.55rem .9rem;text-decoration:none}
+  .mini{font-size:.78rem;color:var(--mut);margin-top:.9rem}
+
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--dark);color:#ece4d3;padding:.7rem 1.1rem;border-radius:99px;font:.88rem system-ui;opacity:0;pointer-events:none;transition:.25s;z-index:9}
+  #toast.mostra{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer.proto{padding:1.6rem 0 2.4rem;font-size:.82rem;color:var(--mut);text-align:center}
+</style>
+</head>
+<body>
+
+<header class="proto-topo">
+  <div class="wrap">
+    <h1>Protótipo — Arte dos encontros</h1>
+    <p>Validação do conceito antes de mexer no site: bloco de arte no painel (com recorte) e detalhe do encontro no público.</p>
+    <nav class="abas" aria-label="Telas do protótipo">
+      <button class="aba ativa" data-tela="admin">① Painel — bloco de arte + recorte</button>
+      <button class="aba" data-tela="publico">② Site público — card → detalhe</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <p class="nota-proto">🧪 <b>Protótipo interativo</b> — nada é salvo. No passo ① escolha uma imagem de verdade (flyer do evento), recorte e clique em <b>“Recortar e usar”</b>; depois abra a aba ② para ver a arte no card e no detalhe.</p>
+</div>
+
+<!-- ==================== TELA 1: ADMIN ==================== -->
+<main id="tela-admin" class="wrap">
+  <div class="cols">
+    <section class="form-card" aria-label="Formulário de encontro (painel)">
+      <h2>Editar encontro <span class="novo-tag">NOVO BLOCO</span></h2>
+
+      <div class="grid">
+        <label class="f c6"><span>Nome do encontro *</span><input value="Moto Rock de Pesqueira" /></label>
+        <label class="f c3"><span>Começa em *</span><input type="date" value="2026-11-27" /></label>
+        <label class="f c3"><span>Termina em</span><input type="date" value="2026-11-29" /></label>
+        <label class="f c3"><span>Horário de início</span><input type="time" value="18:00" /></label>
+        <label class="f c3"><span>Horário de término</span><input type="time" value="23:00" /></label>
+        <label class="f c4"><span>Cidade *</span><input value="Pesqueira" /></label>
+        <label class="f c2"><span>UF</span><input value="PE" maxlength="2" /></label>
+        <label class="f c6"><span>Local</span><input value="Praça da Bandeira" /></label>
+        <label class="f c6"><span>Observação</span><textarea rows="2">Ingressos na bilheteria. Levar capacete e documento.</textarea></label>
+      </div>
+      <div class="toggles">
+        <label><input type="checkbox" checked /> Data confirmada</label>
+        <label><input type="checkbox" checked /> Nós vamos a este encontro</label>
+        <label><input type="checkbox" checked /> Publicado no site</label>
+      </div>
+
+      <!-- ===== BLOCO NOVO ===== -->
+      <fieldset class="bloco-arte">
+        <legend><span class="novo-tag">NOVO</span> Arte do encontro</legend>
+        <p class="dica" style="margin-bottom:.6rem">Flyer oficial do evento. É a primeira coisa que a pessoa vê na agenda — se a imagem for irregular, recorte aqui mesmo antes de salvar.</p>
+
+        <div class="upload" id="area-upload" role="button" tabindex="0">
+          <strong>Arraste a arte aqui ou clique para escolher</strong>
+          <p>JPG, PNG ou WebP · aceitamos flyer vertical ou horizontal — você recorta em seguida</p>
+          <input type="file" id="input-arquivo" accept="image/*" hidden />
+        </div>
+
+        <div class="recorte" id="area-recorte" hidden>
+          <canvas id="canvas-recorte" width="760" height="400"></canvas>
+          <div class="controles">
+            <div class="ratios" role="group" aria-label="Proporção do recorte">
+              <button data-ratio="0" class="ativa">Livre</button>
+              <button data-ratio="1.7777">16:9</button>
+              <button data-ratio="1.3333">4:3</button>
+              <button data-ratio="1">1:1</button>
+            </div>
+            <label class="zoom">Zoom <input type="range" id="zoom" min="1" max="3" step="0.05" value="1" /></label>
+            <span class="dica">Arraste dentro do quadro para mover · puxe os cantos para redimensionar</span>
+          </div>
+          <div class="acoes-recorte">
+            <button class="btn" id="btn-recortar">Recortar e usar</button>
+            <button class="btn btn--claro" id="btn-trocar">Trocar imagem</button>
+            <button class="btn btn--fantasma" id="btn-remover">Remover arte</button>
+          </div>
+        </div>
+
+        <div class="preview" id="area-preview" hidden>
+          <img id="img-preview" alt="Prévia da arte recortada" />
+          <p><b>Arte pronta para salvar</b> Vira a capa do card e do detalhe no site público. <span id="dim-preview"></span></p>
+        </div>
+      </fieldset>
+
+      <div class="acoes-recorte">
+        <button class="btn" id="btn-salvar">Salvar encontro</button>
+        <span class="dica" style="align-self:center">Protótipo — não grava nada.</span>
+      </div>
+    </section>
+
+    <aside class="lado">
+      <div class="callout"><b>Como funciona o recorte?</b><br/>A imagem entra inteira; você escolhe a proporção (livre, 16:9, 4:3 ou1:1), dá zoom e arrasta o quadro sobre a parte boa do flyer. Só o recorte é salvo — o arquivo original fica intacto.</div>
+
+      <h3>O que muda no painel</h3>
+      <ol>
+        <li>Um bloco <b>“Arte do encontro”</b> logo abaixo dos campos, com upload e recorte integrados.</li>
+        <li>Sem arte obrigatória: encontro sem arte continua publicando normal (o site mostra um fundo neutro).</li>
+        <li>Quem publica pelo celular consegue: a imagem escolhida da galeria já abre no recorte.</li>
+      </ol>
+
+      <div class="fluxo"><b>Fluxo completo</b><br/>
+        ① painel: enviar → <b>recortar</b> → salvar &nbsp;→&nbsp; ② build do site reconstrói a agenda &nbsp;→&nbsp; ③ visitante vê a arte no card e clica para ver <b>tudo</b>: informação completa + arte em destaque.</div>
+
+      <h3 style="margin-top:1.1rem">Por que o recorte?</h3>
+      <p>Flyers de moto fest são de todos os jeitos: vertical de story, quadrado, com data em cima… O recorte garante que a arte sempre caia bonito no card horizontal da agenda, sem deformar.</p>
+    </aside>
+  </div>
+</main>
+
+<!-- ==================== TELA 2: PÚBLICO ==================== -->
+<main id="tela-publico" class="wrap site" hidden>
+  <div class="site-topo">
+    <span class="marca">Casal na <em>Estrada</em></span>
+    <nav><span>Diário</span><span>Galeria</span><span>Troféus</span><span><b>Encontros</b></span></nav>
+  </div>
+  <div class="site-corpo">
+    <p class="eyebrow">Agenda</p>
+    <h2>Encontros</h2>
+    <p class="dica">Cards enxutos — o essencial na lista; tudo o mais (horários, observações, links) abre ao clicar.</p>
+
+    <div class="lista" id="lista-cards"></div>
+
+    <!-- detalhe -->
+    <section class="detalhe" id="detalhe" hidden aria-live="polite">
+      <button class="voltar" id="btn-voltar">← Voltar para a agenda</button>
+      <div id="detalhe-hero"></div>
+      <div class="detalhe-corpo" id="detalhe-corpo"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="proto">Protótipo para aprovação — nenhum dado é salvo. Próximo passo (após o ok): migration da coluna <code>arte</code> no banco, bloco no formulário do painel e a página pública com detalhe.</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+/* ---------- abas ---------- */
+const abas = document.querySelectorAll('.aba');
+abas.forEach(b => b.addEventListener('click', () => {
+  abas.forEach(x => x.classList.toggle('ativa', x === b));
+  document.getElementById('tela-admin').hidden = b.dataset.tela !== 'admin';
+  document.getElementById('tela-publico').hidden = b.dataset.tela !== 'publico';
+}));
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('mostra');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('mostra'), 2600);
+}
+
+/* ---------- estado compartilhado ---------- */
+const eventos = [
+  { id:'pesqueira', dia:'27', mes:'NOV', nome:'Moto Rock de Pesqueira', chip:'Em breve', chipCls:'chip--breve',
+    quando:'27 a 29 de novembro de 2026 · início às18h (horário de Recife)',
+    local:'Praça da Bandeira — Pesqueira/PE', obs:'Ingressos na bilheteria. Levar capacete e documento.',
+    fonte:'Fonte oficial ↗', conf:'Última conferência: 20/11/2026', art:null },
+  { id:'gravata', dia:'17', mes:'OUT', nome:'5º Gravata Motofest', chip:'Encerrado', chipCls:'chip--encerrado',
+    quando:'17 de outubro de 2026 ·10h às22h', local:'Parque da Cidadania — Gravatá/PE',
+    obs:'Edição com maior público até agora. Fotos no álbum do encontro.',
+    fonte:'Fonte oficial ↗', conf:'Última conferência: 18/10/2026', art:null },
+  { id:'agreste', dia:'12', mes:'DEZ', nome:'Racha do Agreste', chip:'Cancelado', chipCls:'chip--cancelado',
+    quando:'12 de dezembro de 2026', local:'Belo Jardim/PE',
+    obs:'', motivo:'O encontro não vai mais acontecer (decisão da organização).',
+    fonte:null, conf:null, art:null },
+];
+/* arte embutida (flyer de exemplo) para o card2 já estar completo */
+eventos[1].art = 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#17130f"/><rect x="14" y="14" width="612" height="332" fill="none" stroke="#e0684a" stroke-width="4"/><text x="320" y="120" fill="#ece4d3" font-family="Georgia" font-size="44" text-anchor="middle" font-weight="bold">5º GRAVATA</text><text x="320" y="175" fill="#e0684a" font-family="Georgia" font-size="44" text-anchor="middle" font-weight="bold">MOTOFEST</text><text x="320" y="240" fill="#ece4d3" font-family="system-ui" font-size="22" text-anchor="middle">17 OUT2026 · GRAVATÁ/PE</text><text x="320" y="300" fill="#8d8375" font-family="system-ui" font-size="16" text-anchor="middle">motofest exemplo — arte embutida no protótipo</text></svg>`);
+
+/* ---------- recorte ---------- */
+const canvas = document.getElementById('canvas-recorte');
+const ctx = canvas.getContext('2d');
+let img = null;               // HTMLImageElement carregado
+let zoom = 1;
+let ratio = 0;                //0 = livre
+let sel = { x:0, y:0, w:0, h:0 };
+let imgBox = { x:0, y:0, w:0, h:0 };   // retângulo da imagem no canvas
+let arrastando = null;        // {modo:'mover'|'redimensionar', canto, ox, oy, ini}
+
+const areaUpload = document.getElementById('area-upload');
+const inputArquivo = document.getElementById('input-arquivo');
+
+areaUpload.addEventListener('click', () => inputArquivo.click());
+areaUpload.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') inputArquivo.click(); });
+['dragenter','dragover'].forEach(ev => areaUpload.addEventListener(ev, e => { e.preventDefault(); areaUpload.classList.add('arrastando'); }));
+['dragleave','drop'].forEach(ev => areaUpload.addEventListener(ev, e => { e.preventDefault(); areaUpload.classList.remove('arrastando'); }));
+areaUpload.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) carregarArquivo(f); });
+inputArquivo.addEventListener('change', () => { if (inputArquivo.files[0]) carregarArquivo(inputArquivo.files[0]); });
+
+function carregarArquivo(file){
+  if (!file.type.startsWith('image/')) { toast('Escolha uma imagem (JPG, PNG ou WebP).'); return; }
+  const fr = new FileReader();
+  fr.onload = () => {
+    const i = new Image();
+    i.onload = () => {
+      img = i;
+      zoom = 1; document.getElementById('zoom').value = 1;
+      areaUpload.hidden = true;
+      document.getElementById('area-recorte').hidden = false;
+      document.getElementById('area-preview').hidden = true;
+      ajustarCanvas();
+      selecionarTudo();
+      desenhar();
+      toast('Imagem carregada — ajuste o recorte.');
+    };
+    i.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+function ajustarCanvas(){
+  const larg = Math.min(canvas.parentElement.clientWidth || 760, 760);
+  canvas.width = larg; canvas.height = Math.round(larg * 0.52);
+}
+
+function calcularBox(){
+  const base = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.94;
+  const s = base * zoom;
+  const w = img.width * s, h = img.height * s;
+  imgBox = { x:(canvas.width - w)/2, y:(canvas.height - h)/2, w, h };
+}
+
+function selecionarTudo(){
+  const alvo = ratio || (img.width / img.height);
+  let w = imgBox.w, h = w / alvo;
+  if (h > imgBox.h) { h = imgBox.h; w = h * alvo; }
+  sel = { x: imgBox.x + (imgBox.w - w)/2, y: imgBox.y + (imgBox.h - h)/2, w, h };
+}
+
+function desenhar(){
+  if (!img) return;
+  calcularBox();
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#191512'; ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img, imgBox.x, imgBox.y, imgBox.w, imgBox.h);
+  /* escurece fora da seleção */
+  ctx.fillStyle = 'rgba(10,8,6,.6)';
+  ctx.fillRect(0,0,canvas.width,sel.y);
+  ctx.fillRect(0,sel.y+sel.h,canvas.width,canvas.height-(sel.y+sel.h));
+  ctx.fillRect(0,sel.y,sel.x,sel.h);
+  ctx.fillRect(sel.x+sel.w,sel.y,canvas.width-(sel.x+sel.w),sel.h);
+  /* moldura + terços */
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(sel.x+sel.w/3, sel.y); ctx.lineTo(sel.x+sel.w/3, sel.y+sel.h);
+  ctx.moveTo(sel.x+2*sel.w/3, sel.y); ctx.lineTo(sel.x+2*sel.w/3, sel.y+sel.h);
+  ctx.moveTo(sel.x, sel.y+sel.h/3); ctx.lineTo(sel.x+sel.w, sel.y+sel.h/3);
+  ctx.moveTo(sel.x, sel.y+2*sel.h/3); ctx.lineTo(sel.x+sel.w, sel.y+2*sel.h/3);
+  ctx.stroke();
+  /* cantos */
+  const t = 12;
+  ctx.fillStyle = '#fff';
+  [[sel.x,sel.y],[sel.x+sel.w,sel.y],[sel.x,sel.y+sel.h],[sel.x+sel.w,sel.y+sel.h]].forEach(([hx,hy]) => {
+    ctx.fillRect(hx-t/2, hy-t/2, t, t);
+    ctx.strokeStyle = '#a9321c'; ctx.lineWidth = 2; ctx.strokeRect(hx-t/2, hy-t/2, t, t);
+  });
+}
+
+function ponto(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:(e.clientX - r.left) * canvas.width / r.width, y:(e.clientY - r.top) * canvas.height / r.height };
+}
+function alvoCanto(p){
+  const t = 16;
+  const cantos = [
+    ['se', sel.x+sel.w, sel.y+sel.h], ['sw', sel.x, sel.y+sel.h],
+    ['ne', sel.x+sel.w, sel.y],      ['nw', sel.x, sel.y],
+  ];
+  for (const [nome, hx, hy] of cantos)
+    if (Math.abs(p.x-hx) <= t && Math.abs(p.y-hy) <= t) return nome;
+  if (p.x >= sel.x && p.x <= sel.x+sel.w && p.y >= sel.y && p.y <= sel.y+sel.h) return 'mover';
+  return null;
+}
+function limitar(nsel){
+  nsel.w = Math.max(40, Math.min(nsel.w, imgBox.w));
+  nsel.h = Math.max(40, Math.min(nsel.h, imgBox.h));
+  nsel.x = Math.max(imgBox.x, Math.min(nsel.x, imgBox.x + imgBox.w - nsel.w));
+  nsel.y = Math.max(imgBox.y, Math.min(nsel.y, imgBox.y + imgBox.h - nsel.h));
+  return nsel;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (!img) return;
+  const p = ponto(e);
+  const modo = alvoCanto(p);
+  if (!modo) return;
+  canvas.setPointerCapture(e.pointerId);
+  canvas.classList.add('arrastando');
+  arrastando = { modo, px:p.x, py:p.y, ini:{...sel} };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!arrastando) return;
+  const p = ponto(e);
+  const dx = p.x - arrastando.px, dy = p.y - arrastando.py;
+  const ini = arrastando.ini;
+  if (arrastando.modo === 'mover') {
+    sel = limitar({ ...ini, x: ini.x + dx, y: ini.y + dy });
+  } else {
+    const [cx, cy] = [
+      arrastando.modo.includes('e') ? ini.x + ini.w : ini.x,
+      arrastando.modo.includes('s') ? ini.y + ini.h : ini.y,
+    ];
+    let nx = arrastando.modo.includes('e') ? ini.x + dx : ini.x - dx; /* canto oeste segue o mouse */
+    let ny = arrastando.modo.includes('s') ? ini.y + dy : ini.y - dy;
+    let w = Math.abs((arrastando.modo.includes('e') ? ini.x + ini.w + dx : ini.x - dx) - (arrastando.modo.includes('e') ? ini.x : ini.x + dx));
+    /* cálculo direto: largura/altura pela distância do canto oposto */
+    const opx = arrastando.modo.includes('e') ? ini.x : ini.x + ini.w;
+    const opy = arrastando.modo.includes('s') ? ini.y : ini.y + ini.h;
+    w = Math.abs(p.x - opx);
+    let h = Math.abs(p.y - opy);
+    if (ratio) { h = w / ratio; if ((p.y < opy) !== (h > 0)) {} }
+    nx = arrastando.modo.includes('e') ? opx : opx - w;
+    ny = arrastando.modo.includes('s') ? opy : opy - h;
+    if (nx < imgBox.x) { const d = imgBox.x - nx; nx += d; w -= d; if (ratio) h = w / ratio; }
+    if (ny < imgBox.y) { const d = imgBox.y - ny; ny += d; h -= d; if (ratio) w = h * ratio; }
+    if (nx + w > imgBox.x + imgBox.w) { w = imgBox.x + imgBox.w - nx; if (ratio) h = w / ratio; }
+    if (ny + h > imgBox.y + imgBox.h) { h = imgBox.y + imgBox.h - ny; if (ratio) w = h * ratio; }
+    sel = { x:nx, y:ny, w:Math.max(40,w), h:Math.max(40,h) };
+    /* mantém o canto oposto fixo quando há proporção */
+    if (ratio) {
+      const fixoX = arrastando.modo.includes('e') ? ini.x : ini.x + ini.w;
+      const fixoY = arrastando.modo.includes('s') ? ini.y : ini.y + ini.h;
+      if (arrastando.modo.includes('e')) sel.x = fixoX; else sel.x = fixoX - sel.w;
+      if (arrastando.modo.includes('s')) sel.y = fixoY; else sel.y = fixoY - sel.h;
+      sel = limitar(sel);
+    }
+  }
+  desenhar();
+});
+['pointerup','pointercancel'].forEach(ev => canvas.addEventListener(ev, () => {
+  arrastando = null; canvas.classList.remove('arrastando');
+}));
+
+document.querySelectorAll('.ratios button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.ratios button').forEach(x => x.classList.toggle('ativa', x === b));
+  ratio = parseFloat(b.dataset.ratio);
+  if (img) { if (ratio) ajustarProporcao(); selecionarTudo(); desenhar(); }
+}));
+function ajustarProporcao(){
+  let w = sel.w, h = w / ratio;
+  if (h > imgBox.h) { h = imgBox.h; w = h * ratio; }
+  sel = { x: sel.x + (sel.w - w)/2, y: sel.y + (sel.h - h)/2, w, h };
+}
+document.getElementById('zoom').addEventListener('input', e => {
+  if (!img) return;
+  const cx = sel.x + sel.w/2, cy = sel.y + sel.h/2;
+  zoom = parseFloat(e.target.value);
+  calcularBox();
+  /* re-centra a seleção e limita à imagem */
+  sel.x = cx - sel.w/2; sel.y = cy - sel.h/2;
+  sel = limitar(sel);
+  desenhar();
+});
+
+document.getElementById('btn-recortar').addEventListener('click', () => {
+  if (!img) return;
+  const escala = imgBox.w / img.width;           // canvas px por px natural
+  const sx = (sel.x - imgBox.x) / escala;
+  const sy = (sel.y - imgBox.y) / escala;
+  const sw = sel.w / escala, sh = sel.h / escala;
+  const out = document.createElement('canvas');
+  const maxL = 1600;
+  out.width = Math.min(Math.round(sw), maxL);
+  out.height = Math.round(out.width * (sh / sw));
+  out.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, out.width, out.height);
+  const dataUrl = out.toDataURL('image/jpeg', 0.85);
+  const ev = eventos[0];                          // demonstração: arte vira do1º encontro
+  ev.art = dataUrl;
+  document.getElementById('img-preview').src = dataUrl;
+  document.getElementById('dim-preview').textContent = `(${out.width}×${out.height}px)`;
+  document.getElementById('area-preview').hidden = false;
+  renderCards();
+  toast('Arte recortada! Veja na aba ② o card e o detalhe.');
+});
+document.getElementById('btn-trocar').addEventListener('click', () => inputArquivo.click());
+document.getElementById('btn-remover').addEventListener('click', () => {
+  img = null;
+  eventos[0].art = null;
+  document.getElementById('area-recorte').hidden = true;
+  document.getElementById('area-preview').hidden = true;
+  areaUpload.hidden = false;
+  renderCards();
+  toast('Arte removida.');
+});
+document.getElementById('btn-salvar').addEventListener('click', () => toast('Protótipo: nada foi salvo. No site real, salva no banco e o build reconstrói a agenda.'));
+
+window.addEventListener('resize', () => { if (img) { ajustarCanvas(); desenhar(); } });
+
+/* ---------- cards públicos ---------- */
+function renderCards(){
+  const lista = document.getElementById('lista-cards');
+  lista.innerHTML = '';
+  eventos.forEach(ev => {
+    const b = document.createElement('button');
+    b.className = 'card';
+    b.innerHTML = `
+      <span class="data"><span class="d">${ev.dia}</span><br/><span class="m">${ev.mes}</span></span>
+      <span>
+        <h3>${ev.nome}<span class="chip ${ev.chipCls}">${ev.chip}</span></h3>
+        <p class="meta">${ev.local}</p>
+      </span>
+      ${ev.art
+        ? `<img class="thumb" src="${ev.art}" alt="" />`
+        : `<span class="sem-arte">sem arte — usar fundo neutro</span>`}
+      <p class="ver">Ver detalhes da viagem →</p>`;
+    b.addEventListener('click', () => abrirDetalhe(ev));
+    lista.appendChild(b);
+  });
+}
+
+function abrirDetalhe(ev){
+  const hero = ev.art
+    ? `<img src="${ev.art}" alt="Arte de ${ev.nome}" />`
+    : `<div class="sem-arte-hero">Sem arte para este encontro<br/>a arte é enviada pelo painel</div>`;
+  document.getElementById('detalhe-hero').innerHTML = `<div class="hero">${hero}</div>`;
+  document.getElementById('detalhe-corpo').innerHTML = `
+    <p class="eyebrow" style="color:var(--rust);font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;margin:.6rem 0 0">Encontro</p>
+    <h2>${ev.nome} <span class="chip ${ev.chipCls}">${ev.chip}</span></h2>
+    <p class="quando"><b>Quando:</b> ${ev.quando}</p>
+    <p class="quando"><b>Onde:</b> ${ev.local}</p>
+    ${ev.obs ? `<p class="obs">${ev.obs}</p>` : ''}
+    ${ev.motivo ? `<p class="obs"><b>Por que cancelou:</b> ${ev.motivo}</p>` : ''}
+    ${ev.fonte ? `<p class="quando" style="font-size:.85rem"><a href="#" onclick="return false">${ev.fonte}</a></p>` : ''}
+    ${ev.conf ? `<p class="mini">${ev.conf}</p>` : ''}
+    <div class="acoes">
+      <a class="btn" href="#" onclick="return false">Google Agenda</a>
+      <a class="btn btn--claro" href="#" onclick="return false">Como chegar (Maps) ↗</a>
+      <a class="btn btn--claro" href="#" onclick="return false">Waze ↗</a>
+      <a class="btn btn--fantasma" href="#" onclick="return false">Compartilhar no WhatsApp ↗</a>
+    </div>
+    <p class="mini">No site real: tudo isso que antes ficava empilhado na lista abre aqui, em uma tela só do encontro.</p>`;
+  document.getElementById('detalhe').hidden = false;
+  document.getElementById('detalhe').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+document.getElementById('btn-voltar').addEventListener('click', () => {
+  document.getElementById('detalhe').hidden = true;
+  document.getElementById('lista-cards').scrollIntoView({ behavior:'smooth', block:'start' });
+});
+
+renderCards();
+</script>
+</body>
+</html>
