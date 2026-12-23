@@ -65,6 +65,23 @@ const fechaArtigo = pagina.indexOf('</article>');
 assert.ok(pagina.indexOf('btn-agenda') < fechaArtigo, 'link do Google Agenda segue dentro do artigo');
 assert.ok(pagina.indexOf('data-relogio') < fechaArtigo, 'relógio segue dentro do artigo');
 
+// Nada de grade fóssila do design antigo roubando largura do detalhe.
+// `.evento__acao` só existe no detalhe e a área vem do grid-template-areas:
+// um grid-column solto aqui abria uma coluna implícita no celular e
+// espremia o pôster e a informação numa coluna de ~90px.
+assert.ok(
+  !/\.evento__acao\s*\{[^}]*grid-column/.test(pagina),
+  'sem grid-column fóssilo em evento__acao (coluna implícita espremia o detalhe)'
+);
+assert.ok(
+  !/\.evento\s*\{[^}]*grid-template-columns:\s*90px/.test(pagina),
+  'sem grid de90px do design antigo no artigo'
+);
+assert.ok(
+  pagina.includes('scroll-margin-top: 7.5rem'),
+  'painel do detalhe sobe o bastante para o voltar não ficar atrás do cabeçalho'
+);
+
 // Modal de primeira visita: uma pergunta, uma vez por navegador.
 const footer = readFileSync('src/components/Footer.astro', 'utf8');
 assert.ok(footer.includes('data-avisos-modal'), 'modal no rodapé (todas as páginas)');
