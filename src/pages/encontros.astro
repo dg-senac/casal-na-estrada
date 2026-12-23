@@ -88,7 +88,7 @@ const resumoEncontro = (e: {
   title="Encontros"
   description="Agenda dos encontros de moto e moto casais onde Cieri e Milla vão estar."
 >
-  <header class="page-head">
+  <header class="page-head" data-lista>
     <div class="wrap">
       <p class="eyebrow">
         <span data-agenda-resumo>Agenda · {confirmados.length > 0
@@ -417,14 +417,14 @@ const resumoEncontro = (e: {
   document.addEventListener('astro:page-load', iniciarAgenda);
   iniciarAgenda();
 
-  // ---------- detalhe: card enxuto → tela completa ----------
-  function abrirDetalheDe(card: HTMLElement | null | undefined) {
+  // ---------- detalhe: card enxuto → tela própria (estilo aba) ----------
+  // A lista some via body[data-detalhe-ativo] + CSS !important — o
+  // filtrar() do relógio de1s reabriria os grupos se fosse por hidden.
+  function abrirDetalheDe(card: HTMLElement | null | undefined, empilhar = true) {
     const painel = document.getElementById('painel-detalhe');
     const origem = card?.querySelector<HTMLElement>('.evento__detalhe');
     if (!painel || !origem) return;
-    document.querySelectorAll<HTMLElement>('[data-lista]').forEach((el) => {
-      el.hidden = true;
-    });
+    document.body.dataset.detalheAtivo = '1';
     const clone = origem.cloneNode(true) as HTMLElement;
     clone.removeAttribute('id');
     clone.hidden = false;
@@ -432,7 +432,11 @@ const resumoEncontro = (e: {
     painel.hidden = false;
     painel.scrollIntoView?.({ block: 'start' });
     card!.setAttribute('aria-expanded', 'true');
-    if (card!.id) history.replaceState(null, '', `#${card!.id}`);
+    if (card!.id) {
+      const url = `#${card!.id}`;
+      if (empilhar) history.pushState({ detalhe: card!.id }, '', url);
+      else history.replaceState({ detalhe: card!.id }, '', url);
+    }
   }
 
   function fecharDetalhe() {
@@ -440,11 +444,8 @@ const resumoEncontro = (e: {
     if (!painel) return;
     painel.hidden = true;
     painel.replaceChildren();
-    document.querySelectorAll<HTMLElement>('[data-lista]').forEach((el) => {
-      el.hidden = false;
-    });
+    delete document.body.dataset.detalheAtivo;
     document.querySelectorAll('[data-abrir]').forEach((el) => el.setAttribute('aria-expanded', 'false'));
-    history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
   }
 
   (() => {
@@ -454,7 +455,9 @@ const resumoEncontro = (e: {
       const alvo = ev.target as HTMLElement | null;
       if (!alvo?.closest) return;
       if (alvo.closest('[data-fechar]')) {
-        fecharDetalhe();
+        // Botão voltar e botão físico do celular: mesmo caminho.
+        if (history.state?.detalhe) history.back();
+        else fecharDetalhe();
         return;
       }
       const abrir = alvo.closest('[data-abrir]');
@@ -469,13 +472,19 @@ const resumoEncontro = (e: {
       ev.preventDefault();
       abrirDetalheDe(abrir.closest('[data-evento]') as HTMLElement);
     });
-    const abrirPeloHash = () => {
-      if (!window.location.hash.startsWith('#encontro-')) return;
-      const card = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-      if (card?.hasAttribute('data-evento')) abrirDetalheDe(card as HTMLElement);
+    const sincronizarComUrl = () => {
+      if (window.location.hash.startsWith('#encontro-')) {
+        const card = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+        if (card?.hasAttribute('data-evento')) {
+          abrirDetalheDe(card as HTMLElement, Boolean(history.state?.detalhe));
+          return;
+        }
+      }
+      fecharDetalhe();
     };
-    window.addEventListener('hashchange', abrirPeloHash);
-    abrirPeloHash();
+    window.addEventListener('popstate', sincronizarComUrl);
+    window.addEventListener('hashchange', sincronizarComUrl);
+    if (window.location.hash.startsWith('#encontro-')) sincronizarComUrl();
   })();
 </script>
 
@@ -812,11 +821,16 @@ const resumoEncontro = (e: {
     background: repeating-linear-gradient(-45deg, transparent 0 12px, rgba(236, 228, 211, 0.03) 12px 24px);
   }
 
-  /* Detalhe: arte em destaque, informações à esquerda, ações à direita. */
+  /* Detalhe: tela própria — volta no topo, arte, informação e ações.
+     Áreas explícitas: nada de coluna larga surpresa no celular. */
   .evento__detalhe {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
-    gap: 1.4rem 2rem;
+    grid-template-areas:
+      'voltar'
+      'arte'
+      'info'
+      'acao';
+    gap: 1.1rem 2rem;
     margin-top: 1.2rem;
     padding-top: 1.2rem;
     border-top: 1px dashed var(--line);
@@ -827,7 +841,7 @@ const resumoEncontro = (e: {
   }
 
   .evento__arte {
-    grid-column: 1 / -1;
+    grid-area: arte;
     width: 100%;
     max-height: 430px;
     object-fit: cover;
@@ -835,16 +849,25 @@ const resumoEncontro = (e: {
   }
 
   .evento__info {
+    grid-area: info;
     min-width: 0;
   }
 
+  .evento__acao {
+    grid-area: acao;
+    align-self: start;
+  }
+
   .evento__fechar {
-    order: -1;
-    grid-column: 1 / -1;
-    justify-self: start;
+    grid-area: voltar;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
     background: none;
     border: 0;
-    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--line);
+    padding: 0.65rem 0;
     font: 600 0.8rem var(--sans);
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -856,8 +879,27 @@ const resumoEncontro = (e: {
     text-decoration: underline;
   }
 
+  @media (min-width: 900px) {
+    .evento__detalhe {
+      grid-template-areas:
+        'voltar voltar'
+        'arte arte'
+        'info acao';
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+      gap: 1.4rem 2rem;
+    }
+  }
+
+  /* Modo detalhe: some tudo que é lista — imune ao relógio de1s do
+     filtrar(), que reabriria os grupos a cada tique. */
+  body[data-detalhe-ativo] [data-lista] {
+    display: none !important;
+  }
+
   .painel-detalhe {
     padding-block: 1.6rem 2.6rem;
+    min-height: 50vh;
+    scroll-margin-top: 5rem;
   }
 
   .painel-detalhe[hidden] {
@@ -872,10 +914,6 @@ const resumoEncontro = (e: {
     .evento__thumb,
     .evento__thumb--vazia {
       display: none;
-    }
-
-    .evento__detalhe {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 
